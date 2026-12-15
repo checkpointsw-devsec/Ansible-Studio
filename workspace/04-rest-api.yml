@@ -1,0 +1,36 @@
+---
+# Run python3 tests/test_rest_playbook.py to try this with a temporary local server.
+- name: Check a REST service
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    rest_demo_port: 8765
+
+  tasks:
+    - name: Read service status
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ rest_demo_port }}/api/status"
+        method: GET
+        headers:
+          Accept: application/json
+        status_code: [200]
+        return_content: true
+        follow_redirects: none
+        use_proxy: false
+        use_netrc: false
+        validate_certs: true
+        timeout: 5
+      register: response
+      changed_when: false
+
+    - name: Verify the service is healthy
+      ansible.builtin.assert:
+        that:
+          - response.json.status == 'ok'
+          - response.json.service is string
+        fail_msg: The demo service did not report a healthy status.
+
+    - name: Show the service status
+      ansible.builtin.debug:
+        msg: "{{ response.json.service }} reports {{ response.json.status }}"

@@ -1,0 +1,39 @@
+---
+- name: Server health check
+  hosts: linux_servers
+  connection: ssh
+  gather_facts: false
+  vars:
+    minimum_free_mb: 1024
+  tasks:
+    - name: Wait for SSH connection
+      ansible.builtin.wait_for_connection:
+        timeout: 60
+        sleep: 3
+        delay: 0
+
+    - name: Gather system facts
+      ansible.builtin.setup:
+        gather_subset:
+          - min
+
+    - name: Read available disk space
+      ansible.builtin.command:
+        argv:
+          - python3
+          - '-'
+        stdin: |
+          import shutil
+          print(shutil.disk_usage('/').free // (1024 * 1024))
+      register: disk
+      changed_when: false
+
+    - name: Check free space threshold
+      ansible.builtin.assert:
+        that:
+          - disk.stdout | int >= minimum_free_mb
+        fail_msg: Low disk space
+
+    - name: Report server status
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} has {{ disk.stdout }} MB available"

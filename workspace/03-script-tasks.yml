@@ -1,0 +1,36 @@
+---
+- name: Pass a result from Python to Bash
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    workshop_name: Studio
+
+  tasks:
+    - name: Build a greeting with Python
+      ansible.builtin.command:
+        argv:
+          - python3
+          - '-'
+        stdin: |
+          import os
+          print("Hello from " + os.environ["WORKSHOP_NAME"])
+      environment:
+        WORKSHOP_NAME: "{{ workshop_name }}"
+      register: python_result
+      changed_when: false
+
+    - name: Read the Python result in Bash
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          set -euo pipefail
+          printf 'Bash received "%s"\n' "$MESSAGE"
+      environment:
+        MESSAGE: "{{ python_result.stdout }}"
+      register: bash_result
+      changed_when: false
+
+    - name: Show the Bash result
+      ansible.builtin.debug:
+        msg: "{{ bash_result.stdout }}"

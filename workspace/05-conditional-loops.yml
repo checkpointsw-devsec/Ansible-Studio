@@ -1,0 +1,39 @@
+---
+- name: Report on enabled sites
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    sites:
+      - name: Headquarters
+        enabled: true
+      - name: Branch 1
+        enabled: false
+      - name: Branch 2
+        enabled: true
+    selected_sites: []
+    reported_sites: []
+
+  tasks:
+    - name: Collect the names of enabled sites
+      ansible.builtin.set_fact:
+        selected_sites: "{{ selected_sites + [site.name] }}"
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: site
+      when: site.enabled
+
+    - name: Show and record each enabled site
+      ansible.builtin.include_tasks:
+        file: tasks/studio-loop-f596d800-9201-409a-98df-a9fef1380ba8.yml
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: site
+      when: site.enabled
+
+    - name: Verify the same sites were reported in order
+      ansible.builtin.assert:
+        that:
+          - selected_sites == (sites | selectattr('enabled') | map(attribute='name') | list)
+          - reported_sites == selected_sites
+        success_msg: "Reported sites are {{ reported_sites | join(', ') | default('none', true) }}"

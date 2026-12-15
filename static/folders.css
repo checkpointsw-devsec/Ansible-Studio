@@ -1,0 +1,40 @@
+#sections #open-project {
+  align-self:center; padding:6px 11px; border:1px solid #bfdad7;
+  border-radius:7px; color:var(--green); margin-left:8px;
+}
+#project-dialog { width:min(660px,94vw); }
+#project-dialog h2 { font-size:19px; }
+#project-dialog .folder-path-bar { margin:6px 0 10px; }
+#project-dialog .folder-path-bar button { flex-shrink:0; }
+#project-path { font:13px/1.5 var(--mono); field-sizing:content; flex:1; min-height:38px; max-height:106px; overflow-wrap:anywhere; resize:none; }
+@supports not (field-sizing:content) { #project-path { height:76px; } }
+#folder-up { border-color:var(--line); padding:9px; }
+.folder-places { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-bottom:13px; }
+.folder-places button,.folder-places select { width:auto; padding:6px 9px; max-width:110px; font-size:12px; }
+#folder-browse { margin-left:auto; }
+#folder-list { border:1px solid var(--line); border-radius:9px; max-height:min(37dvh,340px); min-height:112px; overflow:auto; padding:4px; }
+#folder-list .folder-row { display:flex; width:100%; align-items:center; justify-content:flex-start; gap:11px; padding:10px 12px; background:white; border:1px solid transparent; text-align:left; white-space:normal; }
+#folder-list .folder-row:hover { background:var(--soft); border-color:#c6e7e2; }
+#folder-list .icon:first-child { color:#147e73; }
+.folder-row .icon:last-child { margin-left:auto; color:#8798ac; }
+.folder-name { overflow-wrap:anywhere; }
+#folder-list p { padding:13px; margin:0; }
+#folder-status { margin-top:10px; color:var(--muted); font-size:12px; }
+#folder-error,#folder-drafts { background:#fff3ec; border-radius:7px; padding:12px; margin:12px 0 0; color:#933f2e; font-size:13px; overflow-wrap:anywhere; }
+#folder-drafts { padding-left:30px; font-family:var(--mono); }
+#folder-destination { overflow-wrap:anywhere; }
+#folder-discard { background:#a93641; color:white; border-color:#a93641; }
+#folder-discard:enabled:hover { background:#902337; }
+#project-dialog[aria-busy="true"] { cursor:progress; }
+#project-dialog[aria-busy="true"] #folder-list { opacity:.55; }
+@media (max-width:780px) {
+  #project-label { display:none; }
+  #sections #open-project { margin-left:0; }
+}
+@media (max-width:660px) {
+  #sections #open-project { padding:6px 8px; }
+  #sections #open-project>span:last-child { display:none; }
+  #sections #open-project .icon { display:inline-flex; }
+  #project-dialog { padding:17px; }
+  #folder-browse { margin-left:0; }
+}

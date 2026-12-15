@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="session" content="SESSION_TOKEN">
+<title>Playbook Studio</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/project.css">
+<link rel="stylesheet" href="/folders.css">
+<link rel="stylesheet" href="/variables.css">
+<link rel="stylesheet" href="/rest.css">
+<link rel="stylesheet" href="/loops.css">
+<link rel="stylesheet" href="/rename.css">
+<script src="/reference-view.js" defer></script>
+<script src="/app.js" defer></script>
+<script src="/scripts.js" defer></script>
+<script src="/rest.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo" data-icon="layers"></span>Playbook Studio</div>
+  <div class="files" id="play-files"><span data-icon="file"></span><select id="file" aria-label="Open playbook"></select>
+  <button id="new" title="New playbook" aria-label="New playbook" data-icon="plus"></button></div>
+  <div class="files" id="data-files" hidden><span data-icon="file"></span><select id="data-file" aria-label="Project data file"></select>
+  <button id="new-data" title="New data file" aria-label="New data file" data-icon="plus"></button></div>
+  <span id="status" role="status">Opening project…</span>
+  <button id="preview"><span data-icon="code"></span> YAML</button>
+  <button id="save" class="primary"><span data-icon="save"></span> Save</button>
+</header>
+<nav id="sections" aria-label="Project editors">
+  <button id="nav-playbooks" data-view="playbooks" aria-pressed="true"><span data-icon="layers"></span>Playbooks</button>
+  <button id="nav-variables" data-view="variables" aria-pressed="false"><span data-icon="braces"></span>Variables</button>
+  <button id="nav-hosts" data-view="hosts" aria-pressed="false"><span data-icon="server"></span>Hosts</button>
+  <button id="nav-groups" data-view="groups" aria-pressed="false"><span data-icon="group"></span>Groups</button>
+  <div class="spacer"></div><span id="project-label"></span>
+  <button id="open-project" aria-label="Open project" title="Open project" aria-haspopup="dialog"><span data-icon="folder"></span><span>Open project</span></button>
+</nav>
+<datalist id="inventory-targets"></datalist>
+<div id="project-data" hidden>
+  <aside id="records">
+    <div class="row"><h2 id="record-type">Variables</h2><button id="record-add"><span data-icon="plus"></span>Add</button></div>
+    <div class="search"><span data-icon="search"></span><input type="search" id="record-filter" placeholder="Find by name…" aria-label="Filter records"></div>
+    <div id="record-list"></div>
+    <div id="record-footer"></div>
+  </aside>
+  <section id="data-center">
+    <div class="toolbar">
+      <div id="data-breadcrumbs"></div>
+      <button id="data-undo" title="Undo" aria-label="Undo file change" data-icon="undo"></button>
+      <button id="data-redo" title="Redo" aria-label="Redo file change" data-icon="redo"></button>
+      <button id="data-revert" title="Reopen saved file" aria-label="Discard file changes" data-icon="refresh"></button>
+    </div>
+    <div id="data-scroll">
+      <div id="data-panel">
+        <div id="data-heading" class="row"></div>
+        <div id="data-detail"></div>
+      </div>
+    </div>
+  </section>
+  <aside id="relationships"></aside>
+</div>
+<main>
+  <aside id="library">
+    <div class="row"><h2>Components</h2><button id="add-library" title="Add library"><span data-icon="plus"></span> Library</button></div>
+    <div class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Search modules…" aria-label="Search modules"></div>
+    <select id="filter" aria-label="Filter by library"></select>
+    <div id="modules"></div>
+    <button id="dependencies"><span data-icon="layers"></span> Dependencies <span id="dep-count"></span></button>
+  </aside>
+  <section id="workspace">
+    <div class="toolbar">
+      <button id="browse" data-icon="grid" aria-label="Components"></button>
+      <select id="play" aria-label="Current play"></select>
+      <button id="play-settings" data-icon="edit" title="Edit play name and hosts" aria-label="Edit play"></button>
+      <div class="spacer"></div>
+      <button id="loop" title="Repeat one or more tasks with conditions" aria-haspopup="dialog"><span data-icon="refresh"></span>Loop</button>
+      <button id="undo" data-icon="undo" title="Undo" aria-label="Undo"></button>
+      <button id="redo" data-icon="redo" title="Redo" aria-label="Redo"></button>
+      <button id="inspect" data-icon="settings" aria-label="Task settings"></button>
+    </div>
+    <div id="scroll">
+      <div id="flow">
+        <div class="row meta"><span id="hosts"></span><span id="count"></span></div>
+        <div id="loop-trail" hidden><button id="leave-loop">← Back to play</button><span id="loop-trail-name"></span></div>
+        <div id="steps"></div>
+        <button id="insert"><span data-icon="plus"></span> Add task</button>
+      </div>
+    </div>
+  </section>
+  <aside id="inspector">
+    <div class="row"><h2>Task settings</h2><button class="dismiss" data-icon="close" aria-label="Close settings"></button></div>
+    <div id="settings"></div>
+  </aside>
+</main>
+<dialog id="project-dialog" aria-labelledby="folder-title">
+  <div class="row">
+    <h2 id="folder-title">Open project</h2>
+    <button id="folder-close" data-icon="close" aria-label="Close project picker"></button>
+  </div>
+  <div id="folder-browser">
+    <label for="project-path">Project folder</label>
+    <div class="row folder-path-bar">
+      <button id="folder-up" data-icon="up" title="Parent folder" aria-label="Parent folder"></button>
+      <textarea rows="1" id="project-path" autocomplete="off" spellcheck="false" placeholder="Enter a local folder path"></textarea>
+      <button id="folder-go">Go</button>
+    </div>
+    <div class="folder-places">
+      <button id="folder-current">Current project</button>
+      <button id="folder-home">Home</button>
+      <button id="folder-sample">Examples</button>
+      <select id="folder-drives" aria-label="Drives" hidden></select>
+      <select id="folder-recent" aria-label="Recent projects" hidden></select>
+      <button id="folder-browse" hidden>Browse…</button>
+    </div>
+    <div id="folder-list" aria-label="Subfolders"></div>
+    <div id="folder-status" role="status"></div>
+  </div>
+  <div id="folder-confirm" hidden>
+    <h3>Unsaved changes</h3>
+    <p>Opening another project will discard unsaved changes in these files.</p>
+    <ul id="folder-drafts"></ul>
+    <p id="folder-destination"></p>
+  </div>
+  <div role="alert" id="folder-error" hidden></div>
+  <div class="actions">
+    <button id="folder-cancel">Cancel</button>
+    <button id="folder-open" class="primary">Open folder</button>
+    <button id="folder-discard" hidden>Discard changes and open</button>
+  </div>
+</dialog>
+<dialog id="library-dialog">
+  <div class="row"><h2>Add library</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+  <p>Enter a local collection directory, Galaxy .tar.gz archive or folder of custom Python modules.</p>
+  <label for="library-path">Library path</label>
+  <input id="library-path" placeholder="C:\collections\ansible_collections\vendor\tools">
+  <div class="browse-row"><button data-pick="directory">Browse folders</button><button data-pick="archive">Browse archives</button></div>
+  <p>Studio reads module descriptions and parameters. Install the collection separately in your AWX execution environment.</p>
+  <div class="actions"><button data-close>Cancel</button><button class="primary" id="import-library">Add library</button></div>
+</dialog>
+<dialog id="loop-dialog" aria-labelledby="loop-title">
+  <div class="row"><h2 id="loop-title">Repeat tasks</h2><button data-close data-icon="close" aria-label="Close loop editor"></button></div>
+  <div class="loop-grid" id="loop-range">
+    <div><label for="loop-first">First task</label><select id="loop-first"></select></div>
+    <div><label for="loop-last">Last task</label><select id="loop-last"></select></div>
+  </div>
+  <p id="loop-count"></p>
+  <div id="loop-name-box"><label for="loop-name">Loop name</label><input id="loop-name"></div>
+  <div class="loop-grid">
+    <div><label for="loop-source">Repeat for each item in</label>
+      <select id="loop-source"><option value="variable">A list variable</option><option value="list">A list I enter</option></select>
+    </div>
+    <div><label for="loop-alias">Item name</label><input id="loop-alias" spellcheck="false" placeholder="item"></div>
+  </div>
+  <div id="loop-variable-box" class="field">
+    <div id="loop-variable-row" class="row"><label for="loop-variable">List variable or expression</label><div class="spacer"></div></div>
+    <input id="loop-variable" placeholder="e.g. checkpoint_isp_hosts" spellcheck="false" autocomplete="off">
+  </div>
+  <div id="loop-list-box" hidden>
+    <label for="loop-values">Items</label>
+    <textarea id="loop-values" rows="4" spellcheck="false" placeholder="Branch1&#10;Branch2"></textarea>
+    <small>Enter one text item per line or a JSON array of values or objects.</small>
+  </div>
+  <div class="field">
+    <div class="row" id="loop-when-row"><label for="loop-when">Run only when <span>(optional)</span></label><div class="spacer"></div></div>
+    <textarea id="loop-when" rows="2" spellcheck="false"></textarea>
+    <small>All lines must be true. Use <code>or</code> for alternatives. Leave blank to run for every item.</small>
+  </div>
+  <div id="loop-example"></div>
+  <p id="loop-removal-note" hidden></p>
+  <div class="notice" id="loop-error" role="alert" hidden></div>
+  <div class="actions">
+    <button id="loop-remove">Remove loop</button><div class="spacer"></div>
+    <button data-close>Cancel</button><button id="loop-apply" class="primary">Apply loop</button>
+  </div>
+</dialog>
+<dialog id="new-dialog">
+  <div class="row"><h2 id="new-heading">New playbook</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+  <div id="new-file"><label for="filename">File name</label><input id="filename" placeholder="my_playbook.yml"></div>
+  <label for="new-title">Play name</label><input id="new-title" placeholder="Configure servers">
+  <label for="new-hosts">Inventory hosts</label><input list="inventory-targets" id="new-hosts" value="all">
+  <label for="new-connection">Connection</label>
+  <select id="new-connection">
+    <option value="ssh">SSH</option>
+    <option value="checkpoint">Check Point Management (HTTP API)</option>
+    <option value="gaia">Check Point Gaia (HTTP API)</option>
+    <option value="httpapi">HTTP API</option>
+    <option value="local">Local</option>
+    <option value="">From inventory</option>
+  </select>
+  <p id="preset-info" hidden>Includes the Check Point network OS and certificate verification. Configure credentials in your inventory or AWX.</p>
+  <div class="actions"><button data-close>Cancel</button><button class="primary" id="create">Create</button></div>
+</dialog>
+<dialog id="yaml-dialog">
+  <div class="row"><h2>YAML preview</h2><button id="close-preview" data-close data-icon="close" aria-label="Close preview"></button></div>
+  <select id="yaml-file" aria-label="Preview YAML file" hidden></select>
+  <pre id="yaml"></pre>
+  <div class="actions"><button id="copy-yaml">Copy YAML</button><button id="download" class="primary">Download .yml</button></div>
+</dialog>
+<dialog id="deps-dialog">
+  <div class="row"><h2>Dependencies</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+  <div id="dep-list"></div>
+  <div class="actions"><button id="dep-add">Add library</button></div>
+</dialog>
+<dialog id="play-dialog">
+  <h2>Play settings</h2>
+  <label for="play-title">Play name</label><input id="play-title">
+  <label for="play-hosts">Inventory hosts</label><input list="inventory-targets" id="play-hosts">
+  <label for="play-connection">Connection</label>
+  <select id="play-connection">
+    <option value="ssh">SSH</option>
+    <option value="httpapi">HTTP API</option>
+    <option value="local">Local</option>
+    <option value="">From inventory</option>
+  </select>
+  <details id="play-vars">
+    <summary>Variables and variable files</summary>
+    <p>Use variable references for credentials. Keep secrets in AWX or a separate vault.</p>
+    <div id="play-values"></div>
+    <button id="add-var">Add variable</button>
+    <label for="var-files">Variable files · one path per line</label>
+    <textarea id="var-files" rows="3" placeholder="vars/objects.yml"></textarea>
+    <select id="var-select" aria-label="Add a variable file"></select>
+  </details>
+  <div class="actions"><button data-close>Cancel</button><button id="update-play" class="primary">Apply</button></div>
+</dialog>
+<dialog id="script-dialog">
+  <div class="row"><h2 id="script-heading">Script editor</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+  <textarea class="script" id="script-editor" spellcheck="false" aria-label="Script source"></textarea>
+  <div class="actions"><button data-close>Cancel</button><button id="apply-script" class="primary">Apply changes</button></div>
+</dialog>
+<dialog id="insert-dialog">
+  <div class="row"><h2 id="insert-title">Add task</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+  <input id="insert-search" type="search" placeholder="Search all components…" aria-label="Search all components">
+  <div id="insert-list"></div>
+</dialog>
+<dialog id="variables-dialog" aria-labelledby="var-title">
+  <div class="row var-heading">
+    <div><h2 id="var-title">Choose a variable</h2><p id="var-context"></p></div>
+    <button data-close data-icon="close" aria-label="Close variable picker"></button>
+  </div>
+  <div class="var-filters">
+    <div class="search"><span data-icon="search"></span><input id="var-search" type="search" placeholder="Search variables, values, files or owners…" aria-label="Search variable definitions"></div>
+    <select id="var-scope" aria-label="Scope"></select>
+    <select id="var-status" aria-label="Value status"></select>
+    <button id="var-refresh" data-icon="refresh" title="Refresh definitions" aria-label="Refresh definitions"></button>
+  </div>
+  <div id="var-options">
+    <span id="var-count" role="status"></span>
+    <label id="var-others-label"><input id="var-others" type="checkbox"> Include other targets and unloaded files</label>
+    <select id="var-mode" aria-label="Insertion mode">
+      <option value="replace">Replace value</option>
+      <option value="insert">Insert at cursor</option>
+    </select>
+  </div>
+  <div id="var-warnings" role="status" hidden></div>
+  <div id="var-feedback" role="status" hidden></div>
+  <div class="var-columns" aria-hidden="true"><span>Variable</span><span>Value</span><span>Scope</span><span>Defined in</span></div>
+  <div id="variable-list" aria-label="Variable definitions"></div>
+  <form id="var-json-path" hidden>
+    <label id="var-json-parent" for="var-json-key"></label>
+    <input id="var-json-key" placeholder="items[0].name" aria-label="JSON field path" autocomplete="off" spellcheck="false">
+    <button type="button" id="var-json-cancel">Cancel</button>
+    <button type="submit" class="primary">Insert field</button>
+    <p id="var-json-error" class="error" role="alert" hidden></p>
+  </form>
+  <div id="var-footer"><span data-icon="link"></span><span id="var-help"></span></div>
+  <form id="var-value-editor" hidden>
+    <div class="var-definition">
+      <strong id="var-edit-name"></strong>
+      <span id="var-edit-source"></span>
+    </div>
+    <label for="var-edit-type">Value type</label>
+    <select id="var-edit-type">
+      <option value="string">Text</option>
+      <option value="expression">Variable or expression</option>
+      <option value="number">Number</option>
+      <option value="boolean">Boolean</option>
+      <option value="null">Null</option>
+      <option value="list">List</option>
+      <option value="mapping">Mapping</option>
+    </select>
+    <label id="var-edit-label" for="var-edit-value">Value</label>
+    <textarea id="var-edit-value" rows="3" spellcheck="false" aria-describedby="var-edit-help"></textarea>
+    <select id="var-edit-bool" aria-label="Boolean value" hidden>
+      <option value="true">true</option><option value="false">false</option>
+    </select>
+    <p id="var-edit-help"></p>
+    <div id="var-edit-effect"></div>
+    <p id="var-edit-error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="var-edit-cancel">Cancel</button>
+      <button type="submit" class="primary" id="var-apply">Apply</button>
+      <button type="button" id="var-save-file" hidden>Save file</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="rename-dialog" aria-labelledby="rename-title" aria-describedby="rename-summary">
+  <div class="row"><h2 id="rename-title">Rename variable</h2><button id="rename-close" data-icon="close" aria-label="Close rename review"></button></div>
+  <div id="rename-names"></div>
+  <p id="rename-source"></p>
+  <div class="row rename-stats">
+    <strong id="rename-summary" role="status"></strong>
+    <button id="rename-refresh" title="Rescan project" aria-label="Rescan project" data-icon="refresh"></button>
+  </div>
+  <div id="rename-results" tabindex="0" aria-label="Project references"></div>
+  <div id="rename-message" class="notice" role="alert" hidden></div>
+  <div id="rename-effect"></div>
+  <div class="actions">
+    <button id="rename-cancel">Cancel</button><div class="spacer"></div>
+    <button id="rename-only">Rename only</button>
+    <button id="rename-all" class="primary" disabled>Replace all &amp; save</button>
+  </div>
+</dialog>
+<dialog id="record-dialog">
+  <div class="row"><h2 id="record-heading">New record</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+  <form id="record-form">
+    <div id="record-label"><label for="record-name">Name</label><input id="record-name" autocomplete="off"></div>
+    <div id="record-kind">
+      <label for="record-value-type">Value type</label>
+      <select id="record-value-type">
+        <option value="string">Text or expression</option><option value="number">Number</option>
+        <option value="boolean">Boolean</option><option value="object">Mapping</option><option value="array">List</option><option value="null">Null</option>
+      </select>
+      <div id="record-input"><label for="record-value">Value</label><textarea rows="3" id="record-value" spellcheck="false"></textarea></div>
+      <div id="record-bool"><label for="record-flag">Value</label><select id="record-flag"><option>true</option><option>false</option></select></div>
+    </div>
+    <div id="record-location"><label for="record-parent" id="parent-label">Group</label><select id="record-parent"></select></div>
+    <div id="record-ip"><label for="record-address">Address or DNS name (optional)</label><input id="record-address" placeholder="192.0.2.10"></div>
+    <p id="record-help"></p>
+    <div class="actions"><button type="button" data-close>Cancel</button><button type="submit" id="record-apply" class="primary">Add</button></div>
+  </form>
+</dialog>
+<dialog id="data-file-dialog">
+  <div class="row"><h2 id="new-data-heading">New variables file</h2><button data-close data-icon="close" aria-label="Close"></button></div>
+  <form id="data-file-form">
+    <label for="data-filename">Project-relative path</label>
+    <input id="data-filename" required>
+    <p id="new-data-hint"></p>
+    <div class="actions"><button type="button" data-close>Cancel</button><button type="submit" class="primary" id="data-create">Create draft</button></div>
+  </form>
+</dialog>
+<script defer src="/inventory-model.js"></script>
+<script defer src="/project.js"></script>
+<script defer src="/folders.js"></script>
+<script defer src="/variable-index.js"></script>
+<script defer src="/variables.js"></script>
+<script defer src="/loops.js"></script>
+<script defer src="/rename.js"></script>
+<script defer src="/editor.js"></script>
+<div id="toast" hidden role="alert"></div>
+</body></html>

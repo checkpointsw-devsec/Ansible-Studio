@@ -1,0 +1,38 @@
+/* Inline REST request and response controls */
+.rest-pair { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.rest-field { margin-bottom:11px; }
+.rest-field > label { display:block; min-height:24px; margin-bottom:4px; padding-top:3px; }
+.rest-settings .rest-check {
+  display:flex; align-items:center; gap:8px; margin:9px 0 12px;
+  cursor:pointer; font-weight:500; line-height:1.45;
+}
+.rest-settings input[type=checkbox] { width:15px; height:15px; margin:0; accent-color:var(--green); }
+.rest-check:has(input:disabled) { color:var(--muted); }
+.rest-section { margin:13px 0; border-block:1px solid var(--line); padding-bottom:0; }
+.rest-section + .rest-section { margin-top:-14px; }
+.rest-section > summary {
+  padding:12px 0; font-size:13px; font-weight:600; color:var(--navy); cursor:pointer;
+}
+.rest-section > summary:hover, .rest-section[open] > summary { color:var(--green); }
+.rest-section[open] { padding-bottom:12px; }
+.rest-section[open] > summary { margin-bottom:4px; }
+.rest-section .help { margin-bottom:8px; }
+.rest-section .notice,.rest-request .notice { margin-top:10px; font-size:12px; }
+.rest-header { background:#f6f9fc; padding:10px; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; }
+.rest-header .field { margin:5px 0 0; }
+.rest-header .row { flex-wrap:nowrap; }
+.rest-header .row .icon-btn { flex-shrink:0; }
+.rest-headers { margin:12px 0 16px; }
+#rest-add-header { color:var(--green); border-color:#bbdcd5; padding:6px 9px; font-size:12px; }
+.rest-body .field { margin-bottom:10px; }
+.rest-settings h3 { margin:20px 0 11px; }
+.rest-response { border-left:3px solid #b1dbd5; padding-left:12px; margin-bottom:18px; }
+.rest-response .field { margin-bottom:10px; }
+.rest-response .help { display:block; }
+#args-body { font-size:12px; min-height:110px; tab-size:2; }
+#var-json-path { display:flex; align-items:center; gap:10px; padding:14px 24px; border-top:1px solid var(--line); background:#f6fafb; flex-wrap:wrap; }
+#var-json-parent { font:600 13px var(--mono); color:#125f57; overflow-wrap:anywhere; }
+#var-json-key { flex:1 1 175px; min-width:90px; font-family:var(--mono); }
+#var-json-error { width:100%; font-size:12px; margin:0; }
+@media(max-width:580px) { #var-json-path { padding:9px 15px; gap:6px; } }
+

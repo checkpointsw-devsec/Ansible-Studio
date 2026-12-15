@@ -1,0 +1,5 @@
+---
+collections:
+  - name: check_point.mgmt
+    version: ">=6.0.0"
+  - name: ansible.netcommon

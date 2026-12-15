@@ -1,0 +1,5165 @@
+{
+  "id": "check_point.gaia",
+  "version": "8.0.0",
+  "repository": "https://github.com/CheckPointSW/CheckPointAnsibleGAIACollection",
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    "Majd Sharkia <majds@checkpoint.com>",
+    "Ameer Asli <ameera@checkpoint.com>"
+  ],
+  "attribution": "Derived module schemas and help text from DOCUMENTATION and argument specifications. Normalized on 2026-12-14 for Ansible Editor. Distributed under GPL-3.0-or-later (see COPYING).",
+  "archive_sha256": "2357e5b2681154d2d76c9c2367fb7ddd4e062cd5c5854c0520f16a0c8d719cda",
+  "copyright_notices": [
+    "Ansible module to manage CheckPoint Firewall (c) 2019"
+  ],
+  "dependencies": {
+    "ansible.netcommon": "*"
+  },
+  "modules": {
+    "cp_gaia_alias_interface": {
+      "description": "Modify alias interface.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "Interface name with format \"<parent interface>:<id>\", for example  eth0:1, eth0:2 .. etc."
+        },
+        "ipv4_address": {
+          "type": "str",
+          "required": true,
+          "description": "Interface IPv4 address."
+        },
+        "ipv4_mask_length": {
+          "type": "int",
+          "required": true,
+          "description": "Interface IPv4 address mask length."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Duane Toler (@duanetoler)"
+    },
+    "cp_gaia_alias_interface_facts": {
+      "description": "Show alias interface/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name to show. If not specified, all alias interfaces information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Duane Toler (@duanetoler)"
+    },
+    "cp_gaia_allowed_clients": {
+      "description": "Modify the configuration of allowed clients.",
+      "options": {
+        "allowed_networks": {
+          "type": "list",
+          "required": false,
+          "description": "Configure allowed clients as network.",
+          "elements": "dict",
+          "suboptions": {
+            "subnet": {
+              "type": "str",
+              "required": false,
+              "description": "The network subnet."
+            },
+            "mask_length": {
+              "type": "int",
+              "required": false,
+              "description": "The network mask length."
+            }
+          }
+        },
+        "allowed_hosts": {
+          "type": "list",
+          "required": false,
+          "description": "Configure allowed clients as hosts, valid valuse are IPv4/Ipv6 addresses.",
+          "elements": "str"
+        },
+        "allowed_any_host": {
+          "type": "bool",
+          "required": false,
+          "description": "Allowed all hosts."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_allowed_clients_facts": {
+      "description": "Show the configuration of allowed clients.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_api_versions_facts": {
+      "description": "Show api versions.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_asset_facts": {
+      "description": "Show Asset.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_banner": {
+      "description": "Setting the banner message.",
+      "options": {
+        "msg": {
+          "type": "str",
+          "required": false,
+          "description": "Banner message for the web, ssh and serial login. Empty string returns to default. Each line must not exceed 80 characters. Maximum 20 lines allowed.",
+          "default": "This system is for authorized use only."
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Banner message enabled."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_banner_facts": {
+      "description": "Show banner message settings.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_bond_interface": {
+      "description": "Modify bond interface.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "Interface name with format C(bond<id>), valid values are bond1, bond2, bond3 .. etc."
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Interface State."
+        },
+        "comments": {
+          "type": "str",
+          "required": false,
+          "description": "Interface Comments."
+        },
+        "ipv4_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv4 address."
+        },
+        "ipv4_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv4 address mask length."
+        },
+        "ipv6_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv6 address."
+        },
+        "ipv6_autoconfig": {
+          "type": "bool",
+          "required": false,
+          "description": "Configure IPv6 auto-configuration."
+        },
+        "ipv6_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv6 address mask length."
+        },
+        "dhcp": {
+          "type": "dict",
+          "required": false,
+          "description": "DHCP configuration.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable DHCP on this interface."
+            },
+            "server_timeout": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the amount of time, in seconds, that must pass between the time that the interface begins to try to determine its address and the time that it decides that it's not going to be able to contact a server.",
+              "default": 60
+            },
+            "retry": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the time, in seconds, that must pass after the interface has determined that there is no DHCP server present before it tries again to contact a DHCP server.",
+              "default": 300
+            },
+            "leasetime": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the lease time, in seconds, when requesting for an IP address. Default value is \"default\" - according to the server."
+            },
+            "reacquire_timeout": {
+              "type": "int",
+              "required": false,
+              "description": "When trying to reacquire the last ip address, The reacquire-timeout statement sets the time, in seconds, that must elapse after the first try to reacquire the old address before it gives up and tries to discover a new address",
+              "default": 10
+            }
+          }
+        },
+        "mtu": {
+          "type": "int",
+          "required": false,
+          "description": "Interface mtu."
+        },
+        "members": {
+          "type": "list",
+          "required": false,
+          "description": "Interfaces members of the bond.",
+          "elements": "str"
+        },
+        "xmit_hash_policy": {
+          "type": "str",
+          "required": false,
+          "description": "Transmit hash policy.",
+          "choices": [
+            "layer2",
+            "layer3+4"
+          ]
+        },
+        "down_delay": {
+          "type": "int",
+          "required": false,
+          "description": "Down delay in milliseconds."
+        },
+        "up_delay": {
+          "type": "int",
+          "required": false,
+          "description": "Up delay in milliseconds."
+        },
+        "primary": {
+          "type": "str",
+          "required": false,
+          "description": "Primary member of the bond interface."
+        },
+        "lacp_rate": {
+          "type": "str",
+          "required": false,
+          "description": "LACP rate.",
+          "choices": [
+            "slow",
+            "fast"
+          ]
+        },
+        "mode": {
+          "type": "str",
+          "required": false,
+          "description": "Primary member of the bond interface.",
+          "choices": [
+            "round-robin",
+            "active-backup",
+            "xor",
+            "8023AD"
+          ]
+        },
+        "mii_interval": {
+          "type": "int",
+          "required": false,
+          "description": "Media monitoring interval, Valid values are C(1-5000)."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_bond_interface_facts": {
+      "description": "Show bond interface/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name to show. If not specified, all bond interfaces information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_bridge_interface": {
+      "description": "Modify bridge interface.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "Interface name with format C(br<id>), valid values are br1, br2, br3 .. etc."
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Interface State."
+        },
+        "comments": {
+          "type": "str",
+          "required": false,
+          "description": "Interface Comments."
+        },
+        "ipv4_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv4 address."
+        },
+        "ipv4_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv4 address mask length."
+        },
+        "ipv6_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv6 address."
+        },
+        "ipv6_autoconfig": {
+          "type": "bool",
+          "required": false,
+          "description": "Configure IPv6 auto-configuration."
+        },
+        "ipv6_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv6 address mask length."
+        },
+        "dhcp": {
+          "type": "dict",
+          "required": false,
+          "description": "DHCP configuration.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable DHCP on this interface."
+            },
+            "server_timeout": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the amount of time, in seconds, that must pass between the time that the interface begins to try to determine its address and the time that it decides that it's not going to be able to contact a server.",
+              "default": 60
+            },
+            "retry": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the time, in seconds, that must pass after the interface has determined that there is no DHCP server present before it tries again to contact a DHCP server.",
+              "default": 300
+            },
+            "leasetime": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the lease time, in seconds, when requesting for an IP address. Default value is C(default) - according to the server."
+            },
+            "reacquire_timeout": {
+              "type": "int",
+              "required": false,
+              "description": "When trying to reacquire the last ip address, The reacquire-timeout statement sets the time, in seconds, that must elapse after the first try to reacquire the old address before it gives up and tries to discover a new address.",
+              "default": 10
+            }
+          }
+        },
+        "mtu": {
+          "type": "int",
+          "required": false,
+          "description": "Interface mtu."
+        },
+        "members": {
+          "type": "list",
+          "required": false,
+          "description": "Interfaces members of the bridge.",
+          "elements": "str"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_bridge_interface_facts": {
+      "description": "Show bridge interface/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name to show. If not specified, all bridge interfaces information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_dhcp_server": {
+      "description": "Change DHCP server settings.",
+      "options": {
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "DHCP server status."
+        },
+        "subnets": {
+          "type": "list",
+          "required": false,
+          "description": "Subnets.",
+          "elements": "dict",
+          "suboptions": {
+            "subnet": {
+              "type": "str",
+              "required": false,
+              "description": "IPv4 address for the subnet."
+            },
+            "max_lease": {
+              "type": "int",
+              "required": false,
+              "description": "The longest lease that the server can allocate, in seconds.",
+              "default": 86400
+            },
+            "default_lease": {
+              "type": "int",
+              "required": false,
+              "description": "The default lease that the server allocates, in seconds.",
+              "default": 43200
+            },
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable DHCP on this subnet."
+            },
+            "ip_pools": {
+              "type": "list",
+              "required": false,
+              "description": "Range of IPv4 addresses that the server assigns to hosts.",
+              "elements": "dict",
+              "suboptions": {
+                "start": {
+                  "type": "str",
+                  "required": false,
+                  "description": "The first IPv4 address of the range."
+                },
+                "include": {
+                  "type": "str",
+                  "required": false,
+                  "description": "Specifies whether to include or exclude this range of IPv4 addresses in the IP pool.",
+                  "choices": [
+                    "include",
+                    "exclude"
+                  ]
+                },
+                "end": {
+                  "type": "str",
+                  "required": false,
+                  "description": "The last IPv4 address of the range."
+                },
+                "enabled": {
+                  "type": "bool",
+                  "required": false,
+                  "description": "Enables or disables the DHCP Server for this subnet IP pool."
+                }
+              }
+            },
+            "netmask": {
+              "type": "int",
+              "required": false,
+              "description": "Subnet mask."
+            },
+            "default_gateway": {
+              "type": "str",
+              "required": false,
+              "description": "The IPv4 address of the default gateway for the DHCP clients."
+            },
+            "dns": {
+              "type": "dict",
+              "required": false,
+              "description": "DNS configuration.",
+              "suboptions": {
+                "domain_name": {
+                  "type": "str",
+                  "required": false,
+                  "description": "Domain name."
+                },
+                "primary": {
+                  "type": "str",
+                  "required": false,
+                  "description": "The IPv4 address of the Primary DNS server for the DHCP clients."
+                },
+                "secondary": {
+                  "type": "str",
+                  "required": false,
+                  "description": "The IPv4 address of the Secondary DNS server for the DHCP clients (to use if the primary DNS server does not respond)."
+                },
+                "tertiary": {
+                  "type": "str",
+                  "required": false,
+                  "description": "The IPv4 address of the Tertiary DNS server for the DHCP clients (to use if the primary and secondary DNS servers do not respond)."
+                }
+              }
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_dhcp_server_facts": {
+      "description": "Shows DHCP server information.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_diagnostics_facts": {
+      "description": "Show diagnostics.",
+      "options": {
+        "category": {
+          "type": "str",
+          "required": true,
+          "description": "Category.",
+          "choices": [
+            "os"
+          ]
+        },
+        "topic": {
+          "type": "str",
+          "required": true,
+          "description": "Category.",
+          "choices": [
+            "memory",
+            "disk",
+            "cpu"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_diagnostics_topics_facts": {
+      "description": "Show diagnostics topics.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_dns": {
+      "description": "Setting DNS configuration.",
+      "options": {
+        "suffix": {
+          "type": "str",
+          "required": false,
+          "description": "Use empty-string in order to remove the setting."
+        },
+        "primary": {
+          "type": "str",
+          "required": false,
+          "description": "Use empty-string in order to remove the setting."
+        },
+        "tertiary": {
+          "type": "str",
+          "required": false,
+          "description": "Use empty-string in order to remove the setting."
+        },
+        "secondary": {
+          "type": "str",
+          "required": false,
+          "description": "Use empty-string in order to remove the setting."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Majd Sharkia (@chkp-majds)"
+    },
+    "cp_gaia_dns_facts": {
+      "description": "Show DNS settings.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Majd Sharkia (@chkp-majds)"
+    },
+    "cp_gaia_dynamic_content": {
+      "description": "installing policy",
+      "options": {
+        "policy_path": {
+          "type": "str",
+          "required": true,
+          "description": "path for the policy json"
+        },
+        "dry_run": {
+          "type": "bool",
+          "required": true,
+          "description": "dry_run set to true will apply the change, wheres set to false it will only validate the changes"
+        },
+        "comments": {
+          "type": "str",
+          "required": true,
+          "description": "comments for the operation"
+        },
+        "tags": {
+          "type": "list",
+          "required": true,
+          "description": "list of tags for the operation",
+          "elements": "str"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "GAIA api version for ex 1.8"
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": false
+        }
+      },
+      "authors": "Ophir Khill (@chkp-ophirk)"
+    },
+    "cp_gaia_dynamic_content_layer_facts": {
+      "description": "getting information of the chosen dynamic layer.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "dynamic layer to show"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        }
+      },
+      "authors": "Ophir Khill (@chkp-ophirk)"
+    },
+    "cp_gaia_dynamic_content_layers_facts": {
+      "description": "get the names and meta-data of all dynamic layers.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        }
+      },
+      "authors": "Ophir Khill (@chkp-ophirk)"
+    },
+    "cp_gaia_expert_password": {
+      "description": "Sets expert password.",
+      "options": {
+        "password": {
+          "type": "str",
+          "required": false,
+          "description": "expert new password."
+        },
+        "password_hash": {
+          "type": "str",
+          "required": false,
+          "description": "An encrypted representation of the password."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.7."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_expert_password_facts": {
+      "description": "Show expert hash password.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.7."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_extended_commands_facts": {
+      "description": "Show available extended commands.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_features_facts": {
+      "description": "Show available features.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_grub_password": {
+      "description": "Sets GRUB password.",
+      "options": {
+        "password": {
+          "type": "str",
+          "required": false,
+          "description": "GRUB new password."
+        },
+        "password_hash": {
+          "type": "str",
+          "required": false,
+          "description": "An encrypted representation of the password."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.7."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_grub_password_facts": {
+      "description": "Show GRUB hash password.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.7."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_hostname": {
+      "description": "Setting the hostname of a machine.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "New hostname to change. Hostname can be a combination of letters and numbers, it cannot be in IP format or start/end with characters such as ''.'' And ''-''."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Yuval Feiger (@chkp-yuvalfe)"
+    },
+    "cp_gaia_hostname_facts": {
+      "description": "Show hostname settings.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Yuval Feiger (@chkp-yuvalfe)"
+    },
+    "cp_gaia_hostname_on_login_page": {
+      "description": "Enable/disable the hostname on login page message.",
+      "options": {
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Hostname on WebUI login page enabled.",
+          "default": false
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_hostname_on_login_page_facts": {
+      "description": "Show hostname_on_login_page message settings.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_initial_setup": {
+      "description": "Run First Time Wizard configuration.",
+      "options": {
+        "password": {
+          "type": "str",
+          "required": false,
+          "description": "Password of user admin. Required in case default initial password has not been changed before."
+        },
+        "security_management": {
+          "type": "dict",
+          "required": false,
+          "description": "Install Security Management or Multi domain server.",
+          "suboptions": {
+            "multi_domain": {
+              "type": "bool",
+              "required": false,
+              "description": "Install Security Multi domain server, it can be C(primary) or C(secondary) or C(log-server) according to type parameter.",
+              "default": false
+            },
+            "type": {
+              "type": "str",
+              "required": false,
+              "description": "Type of security management or multi domain server.",
+              "default": "primary",
+              "choices": [
+                "primary",
+                "secondary",
+                "log-server"
+              ]
+            },
+            "activation_key": {
+              "type": "str",
+              "required": false,
+              "description": "Secure Internal Communication key, relevant in case of secondary or log-server."
+            },
+            "leading_interface": {
+              "type": "str",
+              "required": false,
+              "description": "Leading multi domain server interface, relevant in case of multi-domain enabled."
+            },
+            "gui_clients": {
+              "type": "dict",
+              "required": false,
+              "description": "Choose which GUI clients can log into the Security Management. fill one of the parameters C(range) C(network) C(single-ip), for multi-domain it can be only single-ip or can keep the default value.",
+              "suboptions": {
+                "range": {
+                  "type": "dict",
+                  "required": false,
+                  "description": "Range of IPs allowed to connect to management.",
+                  "suboptions": {
+                    "first_IPv4_range": {
+                      "type": "str",
+                      "required": false,
+                      "description": "First IP in range."
+                    },
+                    "last_IPv4_range": {
+                      "type": "str",
+                      "required": false,
+                      "description": "Last IP in range."
+                    }
+                  }
+                },
+                "network": {
+                  "type": "dict",
+                  "required": false,
+                  "description": "IPs from specific network allowed to connect to management.",
+                  "suboptions": {
+                    "address": {
+                      "type": "str",
+                      "required": false,
+                      "description": "IPv4 address of network."
+                    },
+                    "mask_length": {
+                      "type": "int",
+                      "required": false,
+                      "description": "Mask length of network."
+                    }
+                  }
+                },
+                "single_ip": {
+                  "type": "str",
+                  "required": false,
+                  "description": "In case of a single IP which allowed to connect to management."
+                }
+              }
+            }
+          }
+        },
+        "security_gateway": {
+          "type": "dict",
+          "required": false,
+          "description": "Install Security Gateway.",
+          "suboptions": {
+            "dynamically_assigned_ip": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable DAIP (dynamic ip) gateway. Should be false if cluster_member or security_management enabled.",
+              "default": false
+            },
+            "cluster_member": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable/Disable ClusterXL.",
+              "default": false
+            },
+            "activation_key": {
+              "type": "str",
+              "required": false,
+              "description": "Secure Internal Communication key."
+            },
+            "vsnext": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable/Disable VSNext.",
+              "default": false
+            },
+            "elastic_xl": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable/Disable ElasticXL.",
+              "default": false
+            }
+          }
+        },
+        "grub_password": {
+          "type": "str",
+          "required": false,
+          "description": "GRUB maintenance password. Required in case default initial GRUB password has not been changed before."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_ipv6": {
+      "description": "Enables/Disables IPv6 support in the machine's operating system.",
+      "options": {
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "No Documentation available."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Majd Sharkia (@chkp-majds)"
+    },
+    "cp_gaia_ipv6_facts": {
+      "description": "Check IPv6 support in the machine's operating system.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Majd Sharkia (@chkp-majds)"
+    },
+    "cp_gaia_loopback_interface": {
+      "description": "Modify loopback interface.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name with format C(loop<id>), for example \"loop00\", \"loop01\" Not required when adding new loopback interface Newly-created loopback interface name returned in dict details"
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Interface State."
+        },
+        "comments": {
+          "type": "str",
+          "required": false,
+          "description": "Interface Comments."
+        },
+        "ipv4_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv4 address."
+        },
+        "ipv4_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv4 address mask length."
+        },
+        "ipv6_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv6 address."
+        },
+        "ipv6_autoconfig": {
+          "type": "bool",
+          "required": false,
+          "description": "Configure IPv6 auto-configuration."
+        },
+        "ipv6_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv6 address mask length."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Duane Toler (@duanetoler)"
+    },
+    "cp_gaia_loopback_interface_facts": {
+      "description": "Show loopback interface/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name to show. If not specified, all loopback interfaces information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Duane Toler (@duanetoler)"
+    },
+    "cp_gaia_maestro_changes": {
+      "description": "Handle pending changes, either apply or delete them.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent). absent will delete the pending changes, present will apply them",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_maestro_gateways": {
+      "description": "Modify Security Group Members.",
+      "options": {
+        "id": {
+          "type": "str",
+          "required": true,
+          "description": "The serial of the Gateway you wish to modify"
+        },
+        "security_group": {
+          "type": "int",
+          "required": false,
+          "description": "Choose ID of Security Group to assign this Gateway to"
+        },
+        "description": {
+          "type": "str",
+          "required": false,
+          "description": "Description of this Gateway"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_maestro_gateways_facts": {
+      "description": "Show Gateway/s.",
+      "options": {
+        "include_pending_changes": {
+          "type": "bool",
+          "required": false,
+          "description": "If true, show pending topology. If false, show deployed topology"
+        },
+        "id": {
+          "type": "str",
+          "required": false,
+          "description": "ID (serial number) of Maestro Gateway to show. If not specified, all gateways information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_maestro_ports": {
+      "description": "Set Port configuration.",
+      "options": {
+        "id": {
+          "type": "str",
+          "required": false,
+          "description": "Port ID (e.g. '1/13/1')."
+        },
+        "interface_name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name in case this port is an Uplink or MGMT interface (e.g. 'eth1-25')."
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Setting this to false will disable this port, setting to true will enable it. AKA 'admin state'."
+        },
+        "mtu": {
+          "type": "int",
+          "required": false,
+          "description": "MTU of this port."
+        },
+        "auto_negotiation": {
+          "type": "bool",
+          "required": false,
+          "description": "If true, Auto Negotiation will be turned on, and vice versa."
+        },
+        "qsfp_mode": {
+          "type": "str",
+          "required": false,
+          "description": "Port QSFP mode.",
+          "choices": [
+            "4x10G",
+            "4x25G",
+            "25G",
+            "40G",
+            "100G"
+          ]
+        },
+        "type": {
+          "type": "str",
+          "required": false,
+          "description": "Port type.",
+          "choices": [
+            "downlink",
+            "uplink",
+            "site_sync",
+            "ssm_sync",
+            "mgmt"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_maestro_ports_facts": {
+      "description": "Show port/s.",
+      "options": {
+        "interface_name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name in case this port is an Uplink or MGMT interface (e.g. 'eth1-25'). If both id and interface_name are not specified, all ports information is returned."
+        },
+        "id": {
+          "type": "str",
+          "required": false,
+          "description": "ID port to show (e.g. '1/13/1'). If both id and interface_name are not specified, all ports information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_maestro_security_groups": {
+      "description": "Add, modify or delete Secruity Groups.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "id": {
+          "type": "int",
+          "required": false,
+          "description": "Security Group ID. If not specified, all other fields are required (except description ans sites) as a new SG will be created."
+        },
+        "interfaces": {
+          "type": "list",
+          "required": false,
+          "description": "Orchestrator ports that will be assigned to this Security Group. At least one of 'id' or 'interface-name' parameters must be provided.",
+          "elements": "dict",
+          "suboptions": {
+            "id": {
+              "type": "str",
+              "required": false,
+              "description": "Interface ID (e.g. \"1/13/1\")"
+            },
+            "name": {
+              "type": "str",
+              "required": false,
+              "description": "Interface name (e.g. \"eth1-05\")"
+            },
+            "description": {
+              "type": "str",
+              "required": false,
+              "description": "Description of the interface"
+            }
+          }
+        },
+        "gateways": {
+          "type": "list",
+          "required": false,
+          "description": "Maestro Gateways that will be assigned to this Security Group.",
+          "elements": "dict",
+          "suboptions": {
+            "id": {
+              "type": "str",
+              "required": false,
+              "description": "Maestro Gateway ID (serial number)"
+            },
+            "description": {
+              "type": "str",
+              "required": false,
+              "description": "Description of this Maestro Gateway"
+            }
+          }
+        },
+        "sites": {
+          "type": "list",
+          "required": false,
+          "description": "Security Group Site descriptions. The security group is assigned to 'sites' automatically according to gateways associated with the Security Group.",
+          "elements": "dict",
+          "suboptions": {
+            "id": {
+              "type": "int",
+              "required": false,
+              "description": "ID of this site"
+            },
+            "description": {
+              "type": "str",
+              "required": false,
+              "description": "Description of this site"
+            }
+          }
+        },
+        "ftw_configuration": {
+          "type": "dict",
+          "required": false,
+          "description": "First time wizard configuration for this Security Group",
+          "suboptions": {
+            "hostname": {
+              "type": "str",
+              "required": false,
+              "description": "Hostname for Security Group"
+            },
+            "is_vsx": {
+              "type": "bool",
+              "required": false,
+              "description": "Determines if this Security Group is a VSX"
+            },
+            "one_time_password": {
+              "type": "str",
+              "required": false,
+              "description": "One time password for Secure Internal Communication (SIC)"
+            },
+            "admin_password": {
+              "type": "str",
+              "required": false,
+              "description": "Admin password for Security Group"
+            }
+          }
+        },
+        "mgmt_connectivity": {
+          "type": "dict",
+          "required": false,
+          "description": "The IP addresses that will be used to manage this Security Group",
+          "suboptions": {
+            "ipv4_address": {
+              "type": "str",
+              "required": false,
+              "description": "IPv4 address for Security Group"
+            },
+            "ipv4_mask_length": {
+              "type": "int",
+              "required": false,
+              "description": "IPv4 mask length for Security Group"
+            },
+            "default_gateway": {
+              "type": "str",
+              "required": false,
+              "description": "Default Gateway address for Security Group"
+            }
+          }
+        },
+        "description": {
+          "type": "str",
+          "required": false,
+          "description": "Security Group description"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_maestro_security_groups_facts": {
+      "description": "Show Maestro Security Groups topology.",
+      "options": {
+        "include_pending_changes": {
+          "type": "bool",
+          "required": false,
+          "description": "If true, show pending topology, as opposed to the one actually deployed"
+        },
+        "id": {
+          "type": "int",
+          "required": false,
+          "description": "ID of Security Group to show. If not specified, all Security Groups information is returned"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_maestro_sites": {
+      "description": "Set site description.",
+      "options": {
+        "site_id": {
+          "type": "int",
+          "required": true,
+          "description": "ID of site."
+        },
+        "descriptions": {
+          "type": "list",
+          "required": false,
+          "description": "Provide optional site description per Security Group.",
+          "elements": "dict",
+          "suboptions": {
+            "security_group": {
+              "type": "int",
+              "required": false,
+              "description": "The Site Security Group"
+            },
+            "description": {
+              "type": "str",
+              "required": false,
+              "description": "Site description"
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_maestro_sites_facts": {
+      "description": "Show site/s.",
+      "options": {
+        "include_pending_changes": {
+          "type": "bool",
+          "required": false,
+          "description": "If true, show pending topology. If false, show deployed topology"
+        },
+        "site_id": {
+          "type": "int",
+          "required": false,
+          "description": "ID of site to show. If not specified, all sites information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Roi Tal (@chkp-roital)"
+    },
+    "cp_gaia_message_of_the_day": {
+      "description": "Setting the message of the day of a machine.",
+      "options": {
+        "msg": {
+          "type": "str",
+          "required": false,
+          "description": "New message of the day for web, ssh and serial login."
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Enable/Disable message of the day."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_message_of_the_day_facts": {
+      "description": "Show message of the day settings.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_ntp": {
+      "description": "Sets NTP status and servers.",
+      "options": {
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "NTP active status."
+        },
+        "servers": {
+          "type": "list",
+          "required": false,
+          "description": "Servers to set. Note there cannot be more than one primary/secondary servers.",
+          "elements": "dict",
+          "suboptions": {
+            "version": {
+              "type": "int",
+              "required": false,
+              "description": "NTP server version. Valid values are 1-4."
+            },
+            "type": {
+              "type": "str",
+              "required": false,
+              "description": "Server type. C(server) and C(pool) require Gaia API v1.8 or above. C(primary) and C(secondary) are supported on all versions.",
+              "choices": [
+                "primary",
+                "secondary",
+                "server",
+                "pool"
+              ]
+            },
+            "address": {
+              "type": "str",
+              "required": false,
+              "description": "Server address (IPv4/IPv6)."
+            }
+          }
+        },
+        "preferred": {
+          "type": "str",
+          "required": false,
+          "description": "Preferred address. Specify a particular server as preferred above others of similar statistical quality. Requires Gaia API v1.8 or above."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_ntp_facts": {
+      "description": "Show NTP settings.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_param": {
+      "description": "Set Config Point parameters.",
+      "options": {
+        "param_list": {
+          "type": "list",
+          "required": true,
+          "description": "List of parameters to be set.",
+          "elements": "dict",
+          "suboptions": {
+            "param_path": {
+              "type": "str",
+              "required": true,
+              "description": "Parameter full path."
+            },
+            "value": {
+              "type": "raw",
+              "required": false,
+              "description": "Parameter value, can be a string, int, boolean, object or a list of them. Can not be used together with I(use_default)."
+            },
+            "comments": {
+              "type": "str",
+              "required": false,
+              "description": "Comments to be added to the parameter, length is limited to 256 characters."
+            },
+            "use_default": {
+              "type": "bool",
+              "required": false,
+              "description": "Set the parameter back to its default value. Can not be used together with I(value)."
+            },
+            "volatile": {
+              "type": "bool",
+              "required": false,
+              "description": "Set the parameter with the value specified until the next reboot."
+            },
+            "virtual_system_id": {
+              "type": "str",
+              "required": false,
+              "description": "VSX Virtual System IDs to set the parameter in, can be C(all) or specific IDs, for example C(2,4,7-10)."
+            }
+          }
+        },
+        "dry_run": {
+          "type": "bool",
+          "required": false,
+          "description": "Run the request without saving to the database, return only the values that would change.",
+          "default": false
+        },
+        "use_regex": {
+          "type": "bool",
+          "required": false,
+          "description": "Indicates that I(param_path) includes C(*).",
+          "default": false
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.8."
+        },
+        "virtual_system_id": {
+          "type": "str",
+          "required": false,
+          "description": "VSX Virtual System ID which presents the context switch."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_param_facts": {
+      "description": "Show Config Point parameters.",
+      "options": {
+        "param_path": {
+          "type": "str",
+          "required": true,
+          "description": "Parameter full path or prefix, for example C(security-gateway.DLP)."
+        },
+        "filter_by": {
+          "type": "str",
+          "required": false,
+          "description": "Show only parameters matching the filter, in the format C(<filter_type>=true). The filter type can be one of C(modified), C(with-comments) or C(not-default), for example C(modified=true)."
+        },
+        "member_id": {
+          "type": "int",
+          "required": false,
+          "description": "SMO member ID of the member to show the data from. Default is the ID of the current login member."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.8."
+        },
+        "virtual_system_id": {
+          "type": "str",
+          "required": false,
+          "description": "VSX Virtual System ID which presents the context switch."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_password_policy": {
+      "description": "Setting password policy configuration.",
+      "options": {
+        "lock_settings": {
+          "type": "dict",
+          "required": false,
+          "description": "Password change configuration.",
+          "suboptions": {
+            "inactivity_settings": {
+              "type": "dict",
+              "required": false,
+              "description": "Inactivity configuration.",
+              "suboptions": {
+                "lock_unused_accounts_enabled": {
+                  "type": "bool",
+                  "required": false,
+                  "description": "Password lock unused accounts.",
+                  "default": false
+                },
+                "inactivity_threshold_days": {
+                  "type": "int",
+                  "required": false,
+                  "description": "Inactivity days to password expiration lockout, Valid values are 1-1827.",
+                  "default": 365
+                }
+              }
+            },
+            "failed_attempts_settings": {
+              "type": "dict",
+              "required": false,
+              "description": "Failed attempts configuration.",
+              "suboptions": {
+                "failed_lock_duration_seconds": {
+                  "type": "int",
+                  "required": false,
+                  "description": "Password failed logging lockout duration, Valid values are 60-604800.",
+                  "default": 1200
+                },
+                "failed_lock_enforced_on_admin": {
+                  "type": "bool",
+                  "required": false,
+                  "description": "Enforce failed lockout on admin user.",
+                  "default": false
+                },
+                "failed_lock_enabled": {
+                  "type": "bool",
+                  "required": false,
+                  "description": "Lock user after exceeded maximum allowed login attempts.",
+                  "default": false
+                },
+                "failed_attempts_allowed": {
+                  "type": "int",
+                  "required": false,
+                  "description": "Amount of login attempts allowed before lockout, Valid values are 2-1000.",
+                  "default": 10
+                }
+              }
+            },
+            "password_expiration_days": {
+              "type": "raw",
+              "required": false,
+              "description": "Password expiration lifetime, Valid values are 60-604800 or \"never\"."
+            },
+            "password_expiration_warning_days": {
+              "type": "int",
+              "required": false,
+              "description": "Number of days before a password expires that the user gets warned, Valid values are 1-366.",
+              "default": 7
+            },
+            "password_expiration_maximum_days_before_lock": {
+              "type": "raw",
+              "required": false,
+              "description": "Password expiration lockout in days, Valid values are 1-1827 or \"never\"."
+            },
+            "must_one_time_password_enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Forces a user to change their password after it has been set via \"User Management\" (but not via \"Self Password Change\" or forced change at login). Use this command to set the value.",
+              "default": false
+            }
+          }
+        },
+        "password_history": {
+          "type": "dict",
+          "required": false,
+          "description": "Password history configuration.",
+          "suboptions": {
+            "check_history_enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Password history check.",
+              "default": false
+            },
+            "repeated_history_length": {
+              "type": "int",
+              "required": false,
+              "description": "Password history length.",
+              "default": 10
+            }
+          }
+        },
+        "password_strength": {
+          "type": "dict",
+          "required": false,
+          "description": "Password history configuration.",
+          "suboptions": {
+            "minimum_length": {
+              "type": "int",
+              "required": false,
+              "description": "Password minimum length, Valid values are 6-128.",
+              "default": 6
+            },
+            "complexity": {
+              "type": "int",
+              "required": false,
+              "description": "Password complexity, Valid values are 1-4.",
+              "default": 2
+            },
+            "palindrome_check_enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Password palindrome check.",
+              "default": true
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_password_policy_facts": {
+      "description": "Show password policy configuration.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_physical_interface": {
+      "description": "Set Physical interface.",
+      "options": {
+        "monitor_mode": {
+          "type": "bool",
+          "required": false,
+          "description": "Set monitor mode for the interface off/on."
+        },
+        "ipv6_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv6 address."
+        },
+        "ipv4_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv4 address mask length."
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "Interface name."
+        },
+        "duplex": {
+          "type": "str",
+          "required": false,
+          "description": "Duplex for the interface. Duplex is not relevant when 'auto-negotiation' is enabled."
+        },
+        "tx_ringsize": {
+          "type": "int",
+          "required": false,
+          "description": "Set transmit buffer size for interfaces."
+        },
+        "ipv6_autoconfig": {
+          "type": "bool",
+          "required": false,
+          "description": "Configure IPv6 auto-configuration."
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Interface State."
+        },
+        "comments": {
+          "type": "str",
+          "required": false,
+          "description": "Interface Comments."
+        },
+        "mtu": {
+          "type": "int",
+          "required": false,
+          "description": "Interface mtu."
+        },
+        "ipv4_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv4 address."
+        },
+        "auto_negotiation": {
+          "type": "bool",
+          "required": false,
+          "description": "Activating Auto-Negotiation will skip the speed and duplex configuration."
+        },
+        "mac_addr": {
+          "type": "str",
+          "required": false,
+          "description": "Configure hardware address."
+        },
+        "rx_ringsize": {
+          "type": "int",
+          "required": false,
+          "description": "Set receive buffer size for interface."
+        },
+        "speed": {
+          "type": "str",
+          "required": false,
+          "description": "Interface link speed. Speed is not relevant when 'auto-negotiation' is enabled."
+        },
+        "ipv6_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv6 address mask length."
+        },
+        "dhcp": {
+          "type": "dict",
+          "required": false,
+          "description": "DHCP configuration.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable DHCP on this interface."
+            },
+            "server_timeout": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the amount of time, in seconds, that must pass between the time that the interface begins to try to determine its address and the time that it decides that it's not going to be able to contact a server.",
+              "default": 60
+            },
+            "retry": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the time, in seconds, that must pass after the interface has determined that there is no DHCP server present before it tries again to contact a DHCP server.",
+              "default": 300
+            },
+            "leasetime": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the lease time, in seconds, when requesting for an IP address. Default value is \"default\" - according to the server."
+            },
+            "reacquire_timeout": {
+              "type": "int",
+              "required": false,
+              "description": "When trying to reacquire the last ip address, The reacquire-timeout statement sets the time, in seconds, that must elapse after the first try to reacquire the old address before it gives up and tries to discover a new address.",
+              "default": 10
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Yuval Feiger (@chkp-yuvalfe)"
+    },
+    "cp_gaia_physical_interfaces_facts": {
+      "description": "Show Physical interface/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name to show. If not specified, all physical interfaces information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Yuval Feiger (@chkp-yuvalfe)"
+    },
+    "cp_gaia_proxy": {
+      "description": "Change proxy setting.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "address": {
+          "type": "str",
+          "required": false,
+          "description": "IPv4/IPv6 address."
+        },
+        "port": {
+          "type": "int",
+          "required": false,
+          "description": "Proxy server port."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_proxy_facts": {
+      "description": "Show proxy setting.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_put_file": {
+      "description": "Add a new file to a Check Point machine.",
+      "options": {
+        "file_name": {
+          "type": "str",
+          "required": true,
+          "description": "Filename include the desired path. The file will be created in the user home directory if the full path wasn't provided."
+        },
+        "text_content": {
+          "type": "str",
+          "required": true,
+          "description": "Content to add to the new file."
+        },
+        "override": {
+          "type": "bool",
+          "required": false,
+          "description": "If the file already exists, indicates whether to overwrite it. Recommended value is true. Note When the value is false, if the file already exists in the system from an previous execution, it will fail.",
+          "default": false
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Yuval Feiger (@chkp-yuvalfe)"
+    },
+    "cp_gaia_radius_server": {
+      "description": "Set radius servers settings.",
+      "options": {
+        "super_user_uid": {
+          "type": "str",
+          "required": false,
+          "description": "The UID that will be given to a super user.",
+          "choices": [
+            "0",
+            "96"
+          ]
+        },
+        "default_shell": {
+          "type": "str",
+          "required": false,
+          "description": "Default shell when login.",
+          "choices": [
+            "scp-only",
+            "tcsh",
+            "csh",
+            "sh",
+            "no-login",
+            "bash",
+            "cli"
+          ]
+        },
+        "nas_ip": {
+          "type": "str",
+          "required": false,
+          "description": "The NAS IP for the radius client."
+        },
+        "servers": {
+          "type": "list",
+          "required": false,
+          "description": "Radius servers list.",
+          "elements": "dict",
+          "suboptions": {
+            "priority": {
+              "type": "int",
+              "required": false,
+              "description": "Search priority (lower values comes first). Valid values are -999 - 999."
+            },
+            "secret": {
+              "type": "str",
+              "required": false,
+              "description": "Secret string."
+            },
+            "port": {
+              "type": "int",
+              "required": false,
+              "description": "UDP port to contact on the RADIUS server."
+            },
+            "timeout": {
+              "type": "int",
+              "required": false,
+              "description": "Valid values are 1-50."
+            },
+            "address": {
+              "type": "str",
+              "required": false,
+              "description": "Server address."
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_radius_server_facts": {
+      "description": "Show radius servers settings.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_remote_syslog": {
+      "description": "Modify remote system log server configuration.",
+      "options": {
+        "server_ip": {
+          "type": "str",
+          "required": true,
+          "description": "No Documentation available."
+        },
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "protocol": {
+          "type": "str",
+          "required": false,
+          "description": "Log protocol, Supported starting from R81.20 ."
+        },
+        "port": {
+          "type": "str",
+          "required": false,
+          "description": "Log port, Supported starting from R81.20 ."
+        },
+        "level": {
+          "type": "str",
+          "required": false,
+          "description": "No Documentation available."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Majd Sharkia (@chkp-majds)"
+    },
+    "cp_gaia_remote_syslog_facts": {
+      "description": "Show remote system log server configuration.",
+      "options": {
+        "server_ip": {
+          "type": "str",
+          "required": false,
+          "description": "No Documentation available."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Majd Sharkia (@chkp-majds)"
+    },
+    "cp_gaia_role": {
+      "description": "Modify role.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "Role name."
+        },
+        "features": {
+          "type": "list",
+          "required": false,
+          "description": "Specifies which features will be assigned to the role.",
+          "elements": "dict",
+          "suboptions": {
+            "name": {
+              "type": "str",
+              "required": false,
+              "description": "Feature name. Valid values are feature name as shown in cp_gaia_features_facts or C(all) to specify all features."
+            },
+            "permission": {
+              "type": "str",
+              "required": false,
+              "description": "Feature permission. Valid values are C(read-write) C(read-only).",
+              "choices": [
+                "read-write",
+                "read-only"
+              ]
+            }
+          }
+        },
+        "extended_commands": {
+          "type": "list",
+          "required": false,
+          "description": "Specifies which extended commands will be assigned to the role. Valid values are extended commands as shown in cp_gaia_extended_commands_facts API output.",
+          "elements": "str"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_role_facts": {
+      "description": "Show role/s information.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Role name to show. If not specified, all roles information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_routes_aggregate_facts": {
+      "description": "Show active Aggregate routes.",
+      "options": {
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC).",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_routes_bgp_facts": {
+      "description": "Show active BGP routes.",
+      "options": {
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC).",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_routes_direct_facts": {
+      "description": "Show active Interface  routes.",
+      "options": {
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC).",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_routes_facts": {
+      "description": "Show active routes.",
+      "options": {
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC).",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_routes_kernel_facts": {
+      "description": "Show active kernel routes.",
+      "options": {
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC).",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_routes_ospf_facts": {
+      "description": "Show active OSPF routes.",
+      "options": {
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC).",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_routes_rip_facts": {
+      "description": "Show active RIP routes.",
+      "options": {
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC).",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_routes_static_facts": {
+      "description": "Show active Static routes.",
+      "options": {
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC).",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_run_reboot": {
+      "description": "Run reboot on Check Point machine.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_run_script": {
+      "description": "Run script Check Point machine.",
+      "options": {
+        "script": {
+          "type": "str",
+          "required": true,
+          "description": "Script body. Limited by 1300000 characters."
+        },
+        "description": {
+          "type": "str",
+          "required": false,
+          "description": "Script description."
+        },
+        "args": {
+          "type": "str",
+          "required": false,
+          "description": "Script arguments, separated by space character. Note don't send sensitive data on this parameter."
+        },
+        "environment_variables": {
+          "type": "list",
+          "required": false,
+          "description": "Define environment variables to be used in the script, it's better to send sensitive data on environment variables since it's not stored.",
+          "elements": "dict",
+          "suboptions": {
+            "name": {
+              "type": "str",
+              "required": false,
+              "description": "Variable's name."
+            },
+            "value": {
+              "type": "str",
+              "required": false,
+              "description": "Variable's value."
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_scheduled_job": {
+      "description": "Modify scheduled job.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "Scheduled job name."
+        },
+        "command": {
+          "type": "str",
+          "required": false,
+          "description": "Command (expert CLI style)."
+        },
+        "recurrence": {
+          "type": "dict",
+          "required": false,
+          "description": "Recurrence.",
+          "suboptions": {
+            "type": {
+              "type": "str",
+              "required": false,
+              "description": "Job recurrence type.",
+              "choices": [
+                "system-startup",
+                "interval",
+                "hourly",
+                "daily",
+                "weekly",
+                "monthly"
+              ]
+            },
+            "interval": {
+              "type": "int",
+              "required": false,
+              "description": "Time interval in minutes. Relevant for \"interval\" recurrence type."
+            },
+            "time_of_day": {
+              "type": "dict",
+              "required": false,
+              "description": "Time of day in 24 hour format. Relevant for \"daily\", \"weekly\" and \"monthly\" recurrence types.",
+              "suboptions": {
+                "hour": {
+                  "type": "int",
+                  "required": false,
+                  "description": "Time hour."
+                },
+                "minute": {
+                  "type": "int",
+                  "required": false,
+                  "description": "Time minute."
+                }
+              }
+            },
+            "hourly": {
+              "type": "dict",
+              "required": false,
+              "description": "Hours of day in 24 hour format. Can choose multiple hours. Relevant for \"hourly\" recurrence type.",
+              "suboptions": {
+                "hours_of_day": {
+                  "type": "list",
+                  "required": false,
+                  "description": "Hours of day in 24 hour format.",
+                  "elements": "int"
+                },
+                "minute": {
+                  "type": "int",
+                  "required": false,
+                  "description": "Time minute."
+                }
+              }
+            },
+            "weekdays": {
+              "type": "list",
+              "required": false,
+              "description": "Days of the week. Relevant for \"weekly\" recurrence type.",
+              "elements": "str"
+            },
+            "days": {
+              "type": "list",
+              "required": false,
+              "description": "Days of the month. Relevant for \"monthly\" recurrence type.",
+              "elements": "int"
+            },
+            "months": {
+              "type": "list",
+              "required": false,
+              "description": "Month numbers. Relevant for \"monthly\" recurrence type.",
+              "elements": "int"
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_scheduled_job_facts": {
+      "description": "Show scheduled job/s information.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Scheduled job name to show. If not specified, all scheduled jobs information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_scheduled_job_mail": {
+      "description": "Modify scheduled job mail.",
+      "options": {
+        "email_address": {
+          "type": "str",
+          "required": true,
+          "description": "E-mail address to send reports to."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_scheduled_job_mail_facts": {
+      "description": "Show scheduled job mail information.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_scheduled_snapshot": {
+      "description": "Set scheduled snapshot.",
+      "options": {
+        "description": {
+          "type": "str",
+          "required": false,
+          "description": "Description of the scheduled snapshot."
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "State of the snapshot scheduler."
+        },
+        "retention_policy": {
+          "type": "dict",
+          "required": false,
+          "description": "Retention policy for the snapshot scheduler.",
+          "suboptions": {
+            "keep_disk_space_above_in_GB": {
+              "type": "int",
+              "required": false,
+              "description": "Minimum diskspace to keep on the local machine (GB)."
+            },
+            "min_snapshots_to_keep": {
+              "type": "int",
+              "required": false,
+              "description": "Minimum snapshots to keep."
+            },
+            "max_snapshots_to_keep": {
+              "type": "int",
+              "required": false,
+              "description": "Maximum snapshots to keep."
+            }
+          }
+        },
+        "recurrence": {
+          "type": "dict",
+          "required": false,
+          "description": "Recurrence of the scheduled snapshot.",
+          "suboptions": {
+            "time": {
+              "type": "dict",
+              "required": false,
+              "description": "Recurrence time.",
+              "suboptions": {
+                "hour": {
+                  "type": "int",
+                  "required": false,
+                  "description": "Time hour."
+                },
+                "minute": {
+                  "type": "int",
+                  "required": false,
+                  "description": "Time minute."
+                }
+              }
+            },
+            "pattern": {
+              "type": "str",
+              "required": false,
+              "description": "Recurrence pattern. choices=['daily', 'monthly', 'weekly'].",
+              "choices": [
+                "daily",
+                "monthly",
+                "weekly"
+              ]
+            },
+            "months": {
+              "type": "list",
+              "required": false,
+              "description": "Recurrence months.",
+              "elements": "int"
+            },
+            "weekdays": {
+              "type": "list",
+              "required": false,
+              "description": "Recurrence weekdays.",
+              "elements": "str"
+            },
+            "days": {
+              "type": "list",
+              "required": false,
+              "description": "Recurrence days.",
+              "elements": "int"
+            }
+          }
+        },
+        "name_prefix": {
+          "type": "str",
+          "required": false,
+          "description": "Prefix for the snapshots name created by the scheduler."
+        },
+        "host": {
+          "type": "dict",
+          "required": false,
+          "description": "Target host for the snapshots creation.",
+          "suboptions": {
+            "username": {
+              "type": "str",
+              "required": false,
+              "description": "Username for scp/ftp targets."
+            },
+            "upload_path": {
+              "type": "str",
+              "required": false,
+              "description": "Upload path for scp/ftp targets."
+            },
+            "password": {
+              "type": "str",
+              "required": false,
+              "description": "Password for scp/ftp targets."
+            },
+            "target": {
+              "type": "str",
+              "required": false,
+              "description": "Host target type. choices=['lvm', 'ftp', 'scp'].",
+              "choices": [
+                "lvm",
+                "ftp",
+                "scp"
+              ]
+            },
+            "ip_address": {
+              "type": "str",
+              "required": false,
+              "description": "IP_Address of the target."
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_scheduled_snapshot_facts": {
+      "description": "Show the snapshot scheduler configuration.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_simulate_packet": {
+      "description": "installing policy",
+      "options": {
+        "ip_version": {
+          "type": "str",
+          "required": false,
+          "description": "ip version of the packet.",
+          "default": "4",
+          "choices": [
+            "4",
+            "6"
+          ]
+        },
+        "source_ip": {
+          "type": "str",
+          "required": true,
+          "description": "source ip of the packet."
+        },
+        "destination_ip": {
+          "type": "str",
+          "required": true,
+          "description": "destination ip of the packet."
+        },
+        "ip_protocol": {
+          "type": "str",
+          "required": true,
+          "description": "destination ip of the packet."
+        },
+        "protocol_options": {
+          "type": "dict",
+          "required": true,
+          "description": "protocol specific options.",
+          "suboptions": {
+            "UDP": {
+              "type": "dict",
+              "required": false,
+              "description": "UDP specific options.",
+              "suboptions": {
+                "source_port": {
+                  "type": "str",
+                  "required": false,
+                  "description": "source port of the packet.",
+                  "default": "12345"
+                },
+                "destination_port": {
+                  "type": "str",
+                  "required": true,
+                  "description": "destination port of the packet."
+                }
+              }
+            },
+            "TCP": {
+              "type": "dict",
+              "required": false,
+              "description": "TCP specific options.",
+              "suboptions": {
+                "source_port": {
+                  "type": "str",
+                  "required": false,
+                  "description": "source port of the packet.",
+                  "default": "12345"
+                },
+                "destination_port": {
+                  "type": "str",
+                  "required": true,
+                  "description": "destination port of the packet."
+                }
+              }
+            },
+            "icmp": {
+              "type": "dict",
+              "required": false,
+              "description": "ICMP specific options.",
+              "suboptions": {
+                "type": {
+                  "type": "str",
+                  "required": true,
+                  "description": "source port of the packet."
+                },
+                "code": {
+                  "type": "str",
+                  "required": false,
+                  "description": "destination port of the packet.",
+                  "default": "0"
+                }
+              }
+            }
+          }
+        },
+        "incoming_interface": {
+          "type": "str",
+          "required": true,
+          "description": "packet's incoming interface, set to 'localhost' for outbound packets."
+        },
+        "application": {
+          "type": "list",
+          "required": false,
+          "description": "list of Applications/Categorys as defined in SmartConsole. You can specify one or more applications",
+          "elements": "str"
+        },
+        "protocol": {
+          "type": "str",
+          "required": false,
+          "description": "Protocol to match for services that have 'Protocol Signature' enabled."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "GAIA api version for ex 1.8"
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        }
+      },
+      "authors": "Ophir Khill (@chkp-ophirk)"
+    },
+    "cp_gaia_snmp": {
+      "description": "SNMP agent configuration.",
+      "options": {
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Enables/Disables the SNMP Agent."
+        },
+        "ver": {
+          "type": "str",
+          "required": false,
+          "description": "Configures the supported SNMP version v1, v2 and v3.",
+          "choices": [
+            "any",
+            "v3-only"
+          ]
+        },
+        "trap_usm": {
+          "type": "str",
+          "required": false,
+          "description": "The user which will generate the SNMP traps, should be existed usm user"
+        },
+        "contact": {
+          "type": "str",
+          "required": false,
+          "description": "SNMP contact string"
+        },
+        "location": {
+          "type": "str",
+          "required": false,
+          "description": "SNMP location string Specifies a string that contains the location for the device."
+        },
+        "read_only_community": {
+          "type": "str",
+          "required": false,
+          "description": "SNMP read-only community password, Where read-only lets you only read the values of SNMP objects"
+        },
+        "read_write_community": {
+          "type": "str",
+          "required": false,
+          "description": "SNMP read-write community password, Where read-write read and set the values as well"
+        },
+        "interfaces": {
+          "type": "str",
+          "required": false,
+          "description": "Adds a local interface to the list of local interfaces, on which the SNMP daemon listens"
+        },
+        "pre_defined_traps_settings": {
+          "type": "dict",
+          "required": false,
+          "description": "Pre-defined traps settings.",
+          "suboptions": {
+            "polling_frequency": {
+              "type": "int",
+              "required": false,
+              "description": "Polling interval in seconds"
+            }
+          }
+        },
+        "custom_traps_settings": {
+          "type": "dict",
+          "required": false,
+          "description": "Custom traps settings.",
+          "suboptions": {
+            "clear_trap_interval": {
+              "type": "int",
+              "required": false,
+              "description": "Interval in second between clear traps"
+            },
+            "clear_trap_amount": {
+              "type": "int",
+              "required": false,
+              "description": "Number of clear traps that is sent after custom trap termination"
+            }
+          }
+        },
+        "vsx_settings": {
+          "type": "dict",
+          "required": false,
+          "description": "VSX settings.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "True if SNMP is in vsx mode"
+            },
+            "vs_access": {
+              "type": "str",
+              "required": false,
+              "description": "SNMP vs-access type direct/indirect queries on Virtual-Devices direct- SNMP direct queries on Virtual-Devices indirect- SNMP direct queries via VS0",
+              "choices": [
+                "direct",
+                "indirect"
+              ]
+            },
+            "sysname": {
+              "type": "bool",
+              "required": false,
+              "description": "This command is relevant only for VSX with SNMP VS mode, Where False = the sysname OID for all Virtual Devices will return the same result VS0 hostname True = VS0 sysname OID returns the VSX hostname and Virtual Device sysname OID returns the Check Point object name of the Virtual Device"
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_custom_trap": {
+      "description": "Change the SNMP custom_trap configuration.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "Custom trap name."
+        },
+        "oid": {
+          "type": "str",
+          "required": false,
+          "description": "OID (object identifier)."
+        },
+        "operator": {
+          "type": "str",
+          "required": false,
+          "description": "Comparison operator.",
+          "choices": [
+            "equal",
+            "not-equal",
+            "less-than",
+            "greater-than",
+            "changed"
+          ]
+        },
+        "threshold": {
+          "type": "raw",
+          "required": false,
+          "description": "The value you want to compare to."
+        },
+        "frequency": {
+          "type": "int",
+          "required": false,
+          "description": "Polling interval in seconds."
+        },
+        "msg": {
+          "type": "str",
+          "required": false,
+          "description": "Custom trap message."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_custom_trap_facts": {
+      "description": "Show SNMP custom traps.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Custom trap name."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_facts": {
+      "description": "Show snmp agent configuration.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_pre_defined_traps": {
+      "description": "SNMP agent configuration.",
+      "options": {
+        "authorizationError": {
+          "type": "dict",
+          "required": false,
+          "description": "authorizationError Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the authorizationError Trap."
+            }
+          }
+        },
+        "biosFailure": {
+          "type": "dict",
+          "required": false,
+          "description": "biosFailure Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the biosFailure Trap."
+            }
+          }
+        },
+        "configurationChange": {
+          "type": "dict",
+          "required": false,
+          "description": "configurationChange Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the configurationChange Trap."
+            }
+          }
+        },
+        "configurationSave": {
+          "type": "dict",
+          "required": false,
+          "description": "configurationSave Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the configurationSave Trap."
+            }
+          }
+        },
+        "fanFailure": {
+          "type": "dict",
+          "required": false,
+          "description": "fanFailure Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the fanFailure Trap."
+            }
+          }
+        },
+        "highVoltage": {
+          "type": "dict",
+          "required": false,
+          "description": "highVoltage Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the highVoltage Trap."
+            }
+          }
+        },
+        "linkUpLinkDown": {
+          "type": "dict",
+          "required": false,
+          "description": "linkUpLinkDown Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the linkUpLinkDown Trap."
+            }
+          }
+        },
+        "lowDiskSpace": {
+          "type": "dict",
+          "required": false,
+          "description": "lowDiskSpace Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the lowDiskSpace Trap."
+            }
+          }
+        },
+        "clusterXLFailover": {
+          "type": "dict",
+          "required": false,
+          "description": "clusterXLFailover Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the clusterXLFailover Trap."
+            }
+          }
+        },
+        "lowVoltage": {
+          "type": "dict",
+          "required": false,
+          "description": "lowVoltage Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the lowVoltage Trap."
+            }
+          }
+        },
+        "overTemperature": {
+          "type": "dict",
+          "required": false,
+          "description": "overTemperature Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the overTemperature Trap."
+            }
+          }
+        },
+        "powerSupplyFailure": {
+          "type": "dict",
+          "required": false,
+          "description": "powerSupplyFailure Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the powerSupplyFailure Trap."
+            }
+          }
+        },
+        "raidVolumeState": {
+          "type": "dict",
+          "required": false,
+          "description": "raidVolumeState Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the raidVolumeState Trap."
+            }
+          }
+        },
+        "vrrpv2AuthFailure": {
+          "type": "dict",
+          "required": false,
+          "description": "vrrpv2AuthFailure Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the vrrpv2AuthFailure Trap."
+            }
+          }
+        },
+        "vrrpv2NewMaster": {
+          "type": "dict",
+          "required": false,
+          "description": "vrrpv2NewMaster Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the vrrpv2NewMaster Trap."
+            }
+          }
+        },
+        "vrrpv3NewMaster": {
+          "type": "dict",
+          "required": false,
+          "description": "vrrpv3NewMaster Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the vrrpv3NewMaster Trap."
+            }
+          }
+        },
+        "vrrpv3ProtoError": {
+          "type": "dict",
+          "required": false,
+          "description": "vrrpv3ProtoError Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the vrrpv3ProtoError Trap."
+            }
+          }
+        },
+        "coldStart": {
+          "type": "dict",
+          "required": false,
+          "description": "coldStart Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the coldStart Trap."
+            },
+            "threshold": {
+              "type": "int",
+              "required": false,
+              "description": "coldStart threshold (seconds), prevents sending coldStart trap when system up-time is greater than the threshold"
+            },
+            "reboot_only": {
+              "type": "bool",
+              "required": false,
+              "description": "ColdStart reboot only, allows sending ColdStart trap only on reboot"
+            }
+          }
+        },
+        "lowDiskSpaceAllPartitions": {
+          "type": "dict",
+          "required": false,
+          "description": "lowDiskSpaceAllPartitions Trap.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enables/Disables the lowDiskSpaceAllPartitions Trap."
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_pre_defined_traps_facts": {
+      "description": "Show pre-defined traps.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_trap_receiver": {
+      "description": "Change the SNMP trap receiver configuration.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "address": {
+          "type": "str",
+          "required": true,
+          "description": "Receiver address."
+        },
+        "ver": {
+          "type": "str",
+          "required": false,
+          "description": "Receiver version.",
+          "choices": [
+            "v1",
+            "v2",
+            "v3"
+          ]
+        },
+        "community_string": {
+          "type": "str",
+          "required": false,
+          "description": "Receiver community - Required only in case of v1/v2 versions Trap Community String used by the trap receiver to determine which traps are accepted from a device."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_trap_receiver_facts": {
+      "description": "Show snmp trap receivers.",
+      "options": {
+        "address": {
+          "type": "str",
+          "required": false,
+          "description": "Receiver address."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_user": {
+      "description": "Change a SNMPv3 USM user's characteristics.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "SNMPv3 USM user name."
+        },
+        "permission": {
+          "type": "str",
+          "required": false,
+          "description": "User permission.",
+          "choices": [
+            "read-only",
+            "read-write"
+          ]
+        },
+        "allowed_virtual_systems": {
+          "type": "str",
+          "required": false,
+          "description": "Configured Virtual Devices allowed for the USM user - vsid range 0-512."
+        },
+        "authentication": {
+          "type": "dict",
+          "required": false,
+          "description": "Authentication details.",
+          "suboptions": {
+            "protocol": {
+              "type": "str",
+              "required": false,
+              "description": "Authentication protocol, MD5 and SHA1 are not supported starting from R81.",
+              "choices": [
+                "MD5",
+                "SHA1",
+                "SHA256",
+                "SHA512"
+              ]
+            },
+            "password": {
+              "type": "str",
+              "required": false,
+              "description": "Authentication Password - (8 or more printable characters, Limited by 128 characters) Each SNMPv3 USM user must have an authentication pass phrase."
+            },
+            "password_hash": {
+              "type": "str",
+              "required": false,
+              "description": "Authentication Hashed Password - (8 or more printable characters, Limited by 128 characters) Each SNMPv3 USM user must have an authentication pass phrase."
+            }
+          }
+        },
+        "privacy": {
+          "type": "dict",
+          "required": false,
+          "description": "Privacy details.",
+          "suboptions": {
+            "protocol": {
+              "type": "str",
+              "required": false,
+              "description": "Privacy protocol.",
+              "choices": [
+                "AES",
+                "DES",
+                "AES256"
+              ]
+            },
+            "password": {
+              "type": "str",
+              "required": false,
+              "description": "Privacy Password - (8 or more printable characters, Limited by 128 characters) An SNMPv3 USM user with a privacy security level must have a privacy pass phrase."
+            },
+            "password_hash": {
+              "type": "str",
+              "required": false,
+              "description": "Privacy Hashed Password - (8 or more printable characters, Limited by 128 characters) An SNMPv3 USM user with a privacy security level must have a privacy pass phrase."
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_snmp_user_facts": {
+      "description": "Show SNMPv3 USM user/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "SNMPv3 USM user name to show. If not specified, all users information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_ssh_server_settings": {
+      "description": "Modify ssh server settings.",
+      "options": {
+        "enabled_ciphers": {
+          "type": "list",
+          "required": false,
+          "description": "Enabled ssh ciphers.",
+          "elements": "str"
+        },
+        "enabled_mac_algorithms": {
+          "type": "list",
+          "required": false,
+          "description": "Enabled ssh mac algorithms.",
+          "elements": "str"
+        },
+        "enabled_kex_algorithms": {
+          "type": "list",
+          "required": false,
+          "description": "Enabled ssh kex algorithms.",
+          "elements": "str"
+        },
+        "enabled_public_key_algorithms": {
+          "type": "list",
+          "required": false,
+          "description": "Enabled ssh public key algorithms. Supported from Gaia API v1.9 and Gaia R82.",
+          "elements": "str"
+        },
+        "password_authentication": {
+          "type": "bool",
+          "required": false,
+          "description": "Enables or disables password authentication. Supported from Gaia API v1.9."
+        },
+        "permit_root_login": {
+          "type": "bool",
+          "required": false,
+          "description": "Enables or disables root login. Supported from Gaia API v1.9."
+        },
+        "use_dns": {
+          "type": "bool",
+          "required": false,
+          "description": "Enables or disables reverse DNS lookup of the client. Supported from Gaia API v1.9."
+        },
+        "client_alive_interval": {
+          "type": "int",
+          "required": false,
+          "description": "Interval in seconds for sending alive messages to the client, valid values 0-65535. Supported from Gaia API v1.9."
+        },
+        "login_grace_time": {
+          "type": "int",
+          "required": false,
+          "description": "Time in seconds allowed for a user to log in, valid values 0-240. Supported from Gaia API v1.9 and Gaia R82."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_ssh_server_settings_facts": {
+      "description": "Show SSH server settings.",
+      "options": {
+        "include_disabled_values": {
+          "type": "bool",
+          "required": false,
+          "description": "Include disabled algorithms.",
+          "default": false
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_static_route": {
+      "description": "Modify the configuration of static route.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "address": {
+          "type": "str",
+          "required": true,
+          "description": "IPv4 address."
+        },
+        "mask_length": {
+          "type": "int",
+          "required": true,
+          "description": "Mask length address.Valid values are 0-32."
+        },
+        "type": {
+          "type": "str",
+          "required": true,
+          "description": "Type of next hop.",
+          "choices": [
+            "blackhole",
+            "gateway",
+            "reject"
+          ]
+        },
+        "next_hop": {
+          "type": "list",
+          "required": false,
+          "description": "Static next_hop. Contains a list of next-hop gateways.",
+          "elements": "dict",
+          "suboptions": {
+            "gateway": {
+              "type": "str",
+              "required": false,
+              "description": "IP address or logical name for the static next-hop gateway."
+            },
+            "priority": {
+              "type": "int",
+              "required": false,
+              "description": "Priority defines which gateway to select as the next-hop. The lower the priority, the higher the preference. Possible values are 1-8."
+            }
+          }
+        },
+        "comment": {
+          "type": "str",
+          "required": false,
+          "description": "Static route comment."
+        },
+        "rank": {
+          "type": "int",
+          "required": false,
+          "description": "Selects a route when there are many routes to a destination that use different routing protocols. The route with the lowest rank value is selected. Possible values are 0-255."
+        },
+        "ping": {
+          "type": "bool",
+          "required": false,
+          "description": "Configures ping monitoring of the given IPv4 static route.",
+          "default": false
+        },
+        "scope_local": {
+          "type": "bool",
+          "required": false,
+          "description": "Configure the local interface scope option, When the this option is enabled, the route treated as directly connected to local machine.",
+          "default": false
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_static_route_facts": {
+      "description": "Show the configuration of static route.",
+      "options": {
+        "address": {
+          "type": "str",
+          "required": false,
+          "description": "Existing IPv4 address, required in case fact for single route."
+        },
+        "mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Existing mask length address.Valid values are 0-32, required in case fact for single route."
+        },
+        "limit": {
+          "type": "int",
+          "required": false,
+          "description": "The maximum number of returned results. relevant in case facts for all routes.",
+          "default": 50
+        },
+        "offset": {
+          "type": "int",
+          "required": false,
+          "description": "The number of results to initially skip. relevant in case facts for all routes.",
+          "default": 0
+        },
+        "order": {
+          "type": "str",
+          "required": false,
+          "description": "Sorts the routes by either ascending or descending order. Valid values are C(ASC) C(DESC). relevant in case facts for all routes.",
+          "default": "ASC",
+          "choices": [
+            "ASC",
+            "DESC"
+          ]
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_syslog": {
+      "description": "Setting system logging configuration.",
+      "options": {
+        "send_to_mgmt": {
+          "type": "bool",
+          "required": false,
+          "description": "Sending logs to Management server."
+        },
+        "cp_logs": {
+          "type": "bool",
+          "required": false,
+          "description": "Syslog auditlog permanent."
+        },
+        "audit_log": {
+          "type": "bool",
+          "required": false,
+          "description": "Syslog auditlog permanent."
+        },
+        "filename": {
+          "type": "str",
+          "required": false,
+          "description": "Syslog output filename."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Majd Sharkia (@chkp-majds)"
+    },
+    "cp_gaia_syslog_facts": {
+      "description": "Show system log configuration.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Majd Sharkia (@chkp-majds)"
+    },
+    "cp_gaia_system_group": {
+      "description": "Change system group configuration.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "System group name."
+        },
+        "gid": {
+          "type": "int",
+          "required": false,
+          "description": "Specifies a numeric group ID used to identify the group, duplicate GIDs are not allowed."
+        },
+        "users": {
+          "type": "list",
+          "required": false,
+          "description": "List of users in the group.",
+          "elements": "str"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Duane Toler (@duanetoler)"
+    },
+    "cp_gaia_system_group_facts": {
+      "description": "Show system group/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "System group name to show. If not specified, all system groups information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Duane Toler (@duanetoler)"
+    },
+    "cp_gaia_tacacs_server": {
+      "description": "Set TACACS servers settings.",
+      "options": {
+        "super_user_uid": {
+          "type": "str",
+          "required": false,
+          "description": "The UID that will be given to a TACACS+ user.",
+          "choices": [
+            "0",
+            "96"
+          ]
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "TACACS-authentication on or off."
+        },
+        "servers": {
+          "type": "list",
+          "required": false,
+          "description": "TACACS servers list.",
+          "elements": "dict",
+          "suboptions": {
+            "priority": {
+              "type": "int",
+              "required": false,
+              "description": "Search priority (lower values comes first). Valid values are -999 - 999."
+            },
+            "secret": {
+              "type": "str",
+              "required": false,
+              "description": "Secret string."
+            },
+            "timeout": {
+              "type": "int",
+              "required": false,
+              "description": "Valid values are 1-50."
+            },
+            "address": {
+              "type": "str",
+              "required": false,
+              "description": "Server address."
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_tacacs_server_facts": {
+      "description": "Show tacacs servers settings.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_task_facts": {
+      "description": "Show task.",
+      "options": {
+        "task_id": {
+          "type": "list",
+          "required": true,
+          "description": "List of task ids to show.",
+          "elements": "str"
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_time_and_date": {
+      "description": "Show the time and date configuration.",
+      "options": {
+        "time": {
+          "type": "str",
+          "required": false,
+          "description": "Time to set, in HH:MM[:SS] format."
+        },
+        "date": {
+          "type": "str",
+          "required": false,
+          "description": "Date to set, in YYYY-MM-DD format."
+        },
+        "timezone": {
+          "type": "str",
+          "required": false,
+          "description": "Timezone in Area / Region format. See timezone list via cp_gaia_timezones_facts."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.7."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_time_and_date_facts": {
+      "description": "Show the time and date configuration.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.7."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_timezones_facts": {
+      "description": "Shows available areas and regions for timezone.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_user": {
+      "description": "Change a user's characteristics.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "User name."
+        },
+        "shell": {
+          "type": "str",
+          "required": false,
+          "description": "Specifies the user's default command line interpreter during login.",
+          "default": "cli",
+          "choices": [
+            "scp-only",
+            "tcsh",
+            "csh",
+            "sh",
+            "no-login",
+            "bash",
+            "cli"
+          ]
+        },
+        "homedir": {
+          "type": "str",
+          "required": false,
+          "description": "Specifies the user's home directory as the full UNIX path name where the user is placed on login. If the directory doesn't exist, it is created. Range  Must be under '/home' and must not contain colon. Unless set, the default 'homedir' will be '/home/user-name'."
+        },
+        "secondary_system_groups": {
+          "type": "list",
+          "required": false,
+          "description": "This operation sets the groups of the user. Valid values must be names of known groups.",
+          "elements": "str"
+        },
+        "password_hash": {
+          "type": "str",
+          "required": false,
+          "description": "An encrypted representation of the password. Hash version of a password can be generated using the 'grub-md5-crypt' utility."
+        },
+        "must_change_password": {
+          "type": "bool",
+          "required": false,
+          "description": "Forcing password change is relevant only when a password is set. When set to 'True' Force the user to change their password the next time they log in. If they don't log in within the time limit configured in 'set password-controls expiration-lockout-days' they may not be able to log in at all. When set to 'False' If the user was being forced to change their password, cancel that. If the user was locked out due to failure to change their password within the time limit configured in 'set password-controls expiration-lockout-days' they will no longer be locked out."
+        },
+        "real_name": {
+          "type": "str",
+          "required": false,
+          "description": "Specifies a string describing a user; conventionally it's the user's full name. Default is Username, capitalized."
+        },
+        "unlock": {
+          "type": "bool",
+          "required": false,
+          "description": "If the user has been locked out, cancel that. True cancel lock-out. False  do nothing."
+        },
+        "allow_access_using": {
+          "type": "list",
+          "required": false,
+          "description": "Modify the access-mechanisms available for a user. Valid values are C(CLI) C(Web-UI) C(Gaia-API) (supported from R81.10).",
+          "choices": [
+            "CLI",
+            "Web-UI",
+            "Gaia-API"
+          ],
+          "elements": "str"
+        },
+        "roles": {
+          "type": "list",
+          "required": false,
+          "description": "Roles spesified to the user.",
+          "elements": "str"
+        },
+        "primary_system_group_id": {
+          "type": "int",
+          "required": false,
+          "description": "GID. Numeric ID which is used in identifying the primary group to which this user belongs."
+        },
+        "password": {
+          "type": "str",
+          "required": false,
+          "description": "Specifies new password on command line. Check Point recommends that a password be at least eight characters long. A password must contain at least six characters. Enforcement level can be modified via 'password control' feature."
+        },
+        "uid": {
+          "type": "int",
+          "required": false,
+          "description": "Specifies a numeric user ID used to identify permissions of a user, duplicate UIDs are not allowed."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_user_facts": {
+      "description": "Show user/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "User name to show. If not specified, all users information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_version_facts": {
+      "description": "Show gaia version.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_virtual_gateway": {
+      "description": "Manages virtual gateway on Check Point Gateway over Web Services API",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "id": {
+          "type": "str",
+          "required": false,
+          "description": "Virtual gateway ID. This parameter is used to change an existing virtual gateway or create a new one if it does not exist."
+        },
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Name of the virtual gateway. This parameter is used to change an existing virtual gateway by name."
+        },
+        "one_time_password": {
+          "type": "str",
+          "required": false,
+          "description": "One-time password of the virtual gateway. This parameter is used to set the one-time password for an existing virtual gateway by name or ID."
+        },
+        "interfaces": {
+          "type": "list",
+          "required": false,
+          "description": "Configure interfaces for the virtual gateway. Collection of interfaces to be set, identified by the name. Replaces existing interfaces.",
+          "elements": "dict",
+          "suboptions": {
+            "name": {
+              "type": "str",
+              "required": false,
+              "description": "Interface name."
+            }
+          }
+        },
+        "virtual_switches": {
+          "type": "list",
+          "required": false,
+          "description": "Connect virtual gateway identified by name or ID to pre-existing virtual switches identified by their IDs. Collection of virtual switches to be set, identified by their IDs. Replaces existing interfaces.",
+          "elements": "dict",
+          "suboptions": {
+            "id": {
+              "type": "int",
+              "required": false,
+              "description": "Virtual switch ID."
+            }
+          }
+        },
+        "resources": {
+          "type": "dict",
+          "required": false,
+          "description": "Virtual gateway resources configuration.",
+          "suboptions": {
+            "firewall_ipv4_instances": {
+              "type": "int",
+              "required": false,
+              "description": "The number of IPv4 CoreXL instances to be assigned to the virtual gateway identified by name or ID."
+            },
+            "firewall_ipv6_instances": {
+              "type": "int",
+              "required": false,
+              "description": "The number of IPv6 CoreXL instances to be assigned to the virtual gateway identified by name or ID."
+            }
+          }
+        },
+        "mgmt_connection": {
+          "type": "dict",
+          "required": false,
+          "description": "Management connection configuration.",
+          "suboptions": {
+            "mgmt_connection_identifier": {
+              "type": "str",
+              "required": true,
+              "description": "Management connection identifier. This parameter is used to change an existing virtual gateway by name."
+            },
+            "mgmt_connection_type": {
+              "type": "str",
+              "required": true,
+              "description": "Management connection type. This parameter is used to change an existing virtual gateway by name.",
+              "choices": [
+                "interface",
+                "virtual-switch-id",
+                "virtual-switch-name"
+              ]
+            },
+            "mgmt_ipv4_configuration": {
+              "type": "dict",
+              "required": false,
+              "description": "Management connection IPv4 configuration.",
+              "suboptions": {
+                "ipv4_address": {
+                  "type": "str",
+                  "required": true,
+                  "description": "Management connection IPv4 address."
+                },
+                "ipv4_mask": {
+                  "type": "int",
+                  "required": true,
+                  "description": "Management connection IPv4 mask length."
+                },
+                "ipv4_default_gateway": {
+                  "type": "str",
+                  "required": false,
+                  "description": "Management connection IPv4 default gateway."
+                }
+              }
+            },
+            "mgmt_ipv6_configuration": {
+              "type": "dict",
+              "required": false,
+              "description": "Management connection IPv6 configuration.",
+              "suboptions": {
+                "ipv6_address": {
+                  "type": "str",
+                  "required": true,
+                  "description": "Management connection IPv6 address."
+                },
+                "ipv6_mask": {
+                  "type": "int",
+                  "required": true,
+                  "description": "Management connection IPv6 mask length."
+                },
+                "ipv6_default_gateway": {
+                  "type": "str",
+                  "required": false,
+                  "description": "Management connection IPv6 default gateway."
+                }
+              }
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Omer Hadad (@chkp-omerhad)"
+    },
+    "cp_gaia_virtual_gateway_facts": {
+      "description": "Get virtual-system objects facts on Check Point over Web Services API",
+      "options": {
+        "id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual system ID. This parameter is relevant only for getting a specific Virtual system object."
+        },
+        "member_id": {
+          "type": "int",
+          "required": false,
+          "description": "Member ID."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Omer Hadad (@chkp-omerhad)"
+    },
+    "cp_gaia_virtual_switch": {
+      "description": "Manages virtual switch on Check Point Gateway over Web Services API",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "id": {
+          "type": "str",
+          "required": false,
+          "description": "Virtual Switch ID. This parameter is used to change an existing virtual switch or create a new one if it does not exist."
+        },
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Name of the virtual switch. This parameter is used to change an existing virtual switch or create a new one if it does not exist."
+        },
+        "interfaces": {
+          "type": "list",
+          "required": false,
+          "description": "Collection of interfaces to be set, identified by their names. Replaces existing interfaces.",
+          "elements": "dict",
+          "suboptions": {
+            "name": {
+              "type": "str",
+              "required": false,
+              "description": "Interface name."
+            }
+          }
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.8."
+        },
+        "wait_for_task": {
+          "type": "bool",
+          "required": false,
+          "description": "Wait for task or return immediately.",
+          "default": true
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Omer Hadad (@chkp-omerhad)"
+    },
+    "cp_gaia_virtual_switch_facts": {
+      "description": "Get virtual-switch objects facts on Check Point over Web Services API",
+      "options": {
+        "id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual Switch ID. This parameter is relevant only for getting a specific Virtual Switch object."
+        },
+        "member_id": {
+          "type": "int",
+          "required": false,
+          "description": "The member on which the command is executed."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.8."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Omer Hadad (@chkp-omerhad)"
+    },
+    "cp_gaia_virtual_systems_facts": {
+      "description": "Show Virtual Systems.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.8."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Omer Hadad (@chkp-omerhad)"
+    },
+    "cp_gaia_vlan_interface": {
+      "description": "Modify vlan interface.",
+      "options": {
+        "state": {
+          "type": "str",
+          "required": false,
+          "description": "Ansible state which can be C(present) or C(absent).",
+          "default": "present",
+          "choices": [
+            "present",
+            "absent"
+          ]
+        },
+        "name": {
+          "type": "str",
+          "required": true,
+          "description": "Interface name with format \"<parent interface>.<id>\", for example  eth0.2, eth1.3 .. etc."
+        },
+        "enabled": {
+          "type": "bool",
+          "required": false,
+          "description": "Interface State."
+        },
+        "comments": {
+          "type": "str",
+          "required": false,
+          "description": "Interface Comments."
+        },
+        "ipv4_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv4 address."
+        },
+        "ipv4_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv4 address mask length."
+        },
+        "ipv6_address": {
+          "type": "str",
+          "required": false,
+          "description": "Interface IPv6 address."
+        },
+        "ipv6_autoconfig": {
+          "type": "bool",
+          "required": false,
+          "description": "Configure IPv6 auto-configuration."
+        },
+        "ipv6_mask_length": {
+          "type": "int",
+          "required": false,
+          "description": "Interface IPv6 address mask length."
+        },
+        "dhcp": {
+          "type": "dict",
+          "required": false,
+          "description": "DHCP configuration.",
+          "suboptions": {
+            "enabled": {
+              "type": "bool",
+              "required": false,
+              "description": "Enable DHCP on this interface."
+            },
+            "server_timeout": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the amount of time, in seconds, that must pass between the time that the interface begins to try to determine its address and the time that it decides that it's not going to be able to contact a server.",
+              "default": 60
+            },
+            "retry": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the time, in seconds, that must pass after the interface has determined that there is no DHCP server present before it tries again to contact a DHCP server.",
+              "default": 300
+            },
+            "leasetime": {
+              "type": "int",
+              "required": false,
+              "description": "Specifies the lease time, in seconds, when requesting for an IP address. Default value is \"default\" - according to the server."
+            },
+            "reacquire_timeout": {
+              "type": "int",
+              "required": false,
+              "description": "When trying to reacquire the last ip address, The reacquire-timeout statement sets the time, in seconds, that must elapse after the first try to reacquire the old address before it gives up and tries to discover a new address.",
+              "default": 10
+            }
+          }
+        },
+        "mtu": {
+          "type": "int",
+          "required": false,
+          "description": "Interface mtu."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_vlan_interface_facts": {
+      "description": "Show vlan interface/s.",
+      "options": {
+        "name": {
+          "type": "str",
+          "required": false,
+          "description": "Interface name to show. If not specified, all vlan interfaces information is returned."
+        },
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.6."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Ameer Asli (@chkp-ameera)"
+    },
+    "cp_gaia_vsnext_state_facts": {
+      "description": "Show the VSNext state.",
+      "options": {
+        "version": {
+          "type": "str",
+          "required": false,
+          "description": "Gaia API version for example 1.8."
+        },
+        "virtual_system_id": {
+          "type": "int",
+          "required": false,
+          "description": "Virtual System ID."
+        }
+      },
+      "authors": "Omer Hadad (@chkp-omerhad)"
+    }
+  }
+}

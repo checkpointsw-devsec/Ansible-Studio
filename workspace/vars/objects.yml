@@ -1,0 +1,12 @@
+---
+checkpoint_host_objects:
+  - name: Web server 1
+    ipv4_address: 192.0.2.21
+  - name: Web server 2
+    ipv4_address: 192.0.2.22
+
+checkpoint_network_objects:
+  - name: Training network
+    subnet: 192.0.2.0
+    mask_length: 24
+    ip_version: 4

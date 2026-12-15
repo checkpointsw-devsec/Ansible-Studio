@@ -1,0 +1,20 @@
+---
+- name: Review management policy
+  hosts: checkpoint_mgmt
+  connection: httpapi
+  gather_facts: false
+  vars:
+    ansible_network_os: check_point.mgmt.checkpoint
+    ansible_httpapi_use_ssl: true
+    ansible_httpapi_validate_certs: true
+    package_name: Standard
+  tasks:
+    - name: Read the policy package
+      check_point.mgmt.cp_mgmt_package_facts:
+        name: "{{ package_name }}"
+        details_level: standard
+      register: policy
+
+    - name: Show package name
+      ansible.builtin.debug:
+        msg: "{{ policy.ansible_facts.package.name }}"

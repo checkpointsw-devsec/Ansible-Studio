@@ -1,0 +1,21 @@
+---
+# Example inventory using documentation addresses.
+all:
+  hosts:
+    CMA:
+      ansible_host: 192.0.2.10
+      checkpoint_cloud_mgmt_id: training
+    web01:
+      ansible_host: 192.0.2.21
+    web02:
+      ansible_host: 192.0.2.22
+  children:
+    checkpoint_mgmt:
+      hosts:
+        CMA:
+    linux_servers:
+      hosts:
+        web01:
+        web02:
+      vars:
+        ansible_connection: ssh

@@ -1,0 +1,14 @@
+---
+# Shared example values.
+site_name: Training lab
+branch_policy_package_name: Branch
+dc_policy_package_name: HQ
+branch_https_package: Branch Outbound HTTPS
+dc_https_package: HQ Outbound HTTPS
+resource_name_map:
+  branch_lan: Branch LAN
+  dc_lan: Data Center LAN
+  dns_server: Training DNS
+  web_service: Web service
+  app_server: Application server
+  proxy_server: Web proxy

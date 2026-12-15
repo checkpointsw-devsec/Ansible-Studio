@@ -1,0 +1,9 @@
+---
+- name: Show the site name
+  ansible.builtin.debug:
+    msg: "{{ site.name }}"
+  register: site_report
+
+- name: Append the displayed name to the report
+  ansible.builtin.set_fact:
+    reported_sites: "{{ reported_sites + [site_report.msg] }}"

@@ -1,0 +1,27 @@
+#rename-dialog { width:min(725px,95vw); max-height:93dvh; }
+#rename-dialog[open] { display:flex; flex-direction:column; }
+#rename-dialog > * { flex-shrink:0; }
+#rename-dialog #rename-names { flex-shrink:1; min-height:40px; max-height:120px; overflow:auto; }
+#rename-names .rename-pair { display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding:9px 13px; background:#f3f6fa; border-radius:9px; }
+.rename-pair + .rename-pair { margin-top:5px; }
+.rename-pair code { font:600 14px/1.45 var(--mono); overflow-wrap:anywhere; }
+.rename-pair code:last-child { color:#087266; }
+#rename-source { font-size:12px; margin:9px 0 16px; }
+.rename-stats { font-size:14px; margin-bottom:7px; }
+#rename-refresh { padding:5px; }
+#rename-dialog #rename-results { min-height:88px; max-height:40dvh; overflow:auto; flex:1 1 auto; border:1px solid var(--line); border-radius:8px; }
+#rename-results .rename-file { font:600 12px/1.5 var(--mono); padding:9px 12px; display:flex; align-items:center; gap:8px; background:#f2f6fa; overflow-wrap:anywhere; }
+#rename-results .rename-file .icon { flex:none; color:var(--muted); }
+.rename-location { display:flex; gap:9px; flex-wrap:wrap; padding:9px 13px; align-items:baseline; font-size:13px; line-height:1.55; border-top:1px solid #eef2f6; }
+.rename-location .line { color:#506785; font:12px var(--mono); flex:0 0 142px; white-space:nowrap; }
+.rename-location .location { flex:1 1 200px; overflow-wrap:anywhere; }
+.rename-flag { font-size:11px; color:#056657; background:#e4f6ef; border-radius:5px; padding:2px 6px; font-weight:550; }
+.rename-flag.caution,.rename-location .skipped { color:#835007; background:#fff5e0; }
+.rename-location .skipped { padding:4px 7px; border-radius:5px; font-size:12px; }
+#rename-results > p { padding:1px 14px; }
+#rename-message { margin:12px 0 0; overflow-wrap:anywhere; }
+#rename-effect { font-size:13px; line-height:1.55; margin:15px 0 0; }
+#rename-effect small { color:#5b6d84; font-size:12px; display:block; margin-top:4px; }
+#rename-dialog .actions { margin-top:16px; flex-wrap:wrap; }
+@media(max-height:520px) { #rename-dialog[open] { display:block; } }
+@media(max-width:550px) { #rename-dialog { padding:14px; } #rename-dialog .actions { gap:5px; } #rename-dialog .actions button { padding:8px; font-size:12px; } }

@@ -1,0 +1,42 @@
+/* Task loops */
+#loop { color:var(--green); border-color:#bbdcd5; padding:7px 10px; font-size:13px; }
+#loop svg { width:15px; height:15px; }
+#loop:disabled { color:var(--muted); border-color:var(--line); }
+#workspace .toolbar #play { flex-shrink:1; min-width:0; }
+#loop-dialog { width:min(600px,95vw); }
+#loop-dialog label { display:block; margin-bottom:6px; }
+#loop-dialog label span { font-weight:400; color:var(--muted); }
+#loop-dialog .loop-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+#loop-dialog #loop-range { padding:14px; margin:4px 0 0; border-radius:9px; background:#f3f6fa; }
+#loop-dialog #loop-count { margin:9px 0 17px; line-height:1.55; }
+#loop-dialog #loop-name-box { margin-bottom:14px; }
+#loop-dialog .field,#loop-list-box { margin:14px 0; }
+#loop-dialog .field .row { margin-bottom:5px; }
+#loop-dialog .field .row label { margin-bottom:0; }
+#loop-dialog .field .unlink-variable { display:none; }
+#loop-dialog input,#loop-dialog textarea { font:13px/1.5 var(--mono); }
+#loop-dialog #loop-name { font-family:inherit; }
+#loop-dialog textarea { min-height:64px; }
+#loop-dialog small { display:block; margin-top:5px; font-size:12px; color:var(--muted); line-height:1.55; }
+#loop-dialog #loop-error { margin-top:12px; }
+#loop-remove { color:#b83851; }
+#loop-example,.loop-description { background:#ebf8f6; padding:11px 13px; color:#14625a; border-radius:8px; line-height:1.5; font-size:13px; overflow-wrap:anywhere; }
+#loop-trail,.loop-controls { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-bottom:16px; }
+#loop-trail { border:1px solid #addecf; border-radius:10px; background:#eefaf7; padding:12px; font-size:13px; color:#16645b; }
+#loop-trail-name { flex:1 1 160px; min-width:0; overflow-wrap:anywhere; }
+#loop-trail button,.loop-controls button { padding:7px 10px; font-size:13px; }
+#loop-trail button,.loop-controls button:not(.primary) { color:var(--green); border-color:#bbdcd5; }
+#settings .loop-description + .help { overflow-wrap:anywhere; display:block; line-height:1.6; }
+.step .loop-hint { display:flex; gap:5px; align-items:center; margin-top:7px; color:#147267; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+.loop-hint .icon { flex:none; }
+.loop-hint .icon svg { width:13px; height:13px; }
+.loop-group .loop-children { margin:10px 0 0; padding:8px 8px 8px 29px; font-size:12px; background:#f3f7fb; border-radius:6px; line-height:1.65; }
+.loop-children li { overflow-wrap:anywhere; }
+#yaml-file { margin-top:8px; }
+@media(max-width:560px) {
+  #loop-dialog { padding:15px; }
+  #loop-dialog .loop-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
+  #loop-dialog .actions { flex-wrap:wrap; }
+  #loop { padding:7px; }
+  #loop .icon { display:none; }
+}
