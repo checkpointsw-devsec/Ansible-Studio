@@ -348,6 +348,44 @@ test('file aliases edit their own expression while nested values use the resolve
   assert.deepEqual(one(rows,'ports').edit,{kind:'play',path:['ports'],value:'{{ n.nested.ports }}'});
 });
 
+test('management indexes top-level definitions before expanding collections and reports truncation',()=>{
+  const many=Object.fromEntries(Array.from({length:8100},(_,i)=>['field'+i,i]));
+  let limited=false;
+  const buildManagement=records=>build({path,records,management:true,onLimit:()=>{limited=true;}});
+  const rows=buildManagement([definition('settings',many),definition('last_site','East')]);
+  assert.equal(one(rows,'last_site').preview,'East');
+  assert.equal(rows.length,8000);
+  assert.equal(limited,true);
+  limited=false;
+  buildManagement([definition('settings',{name:'Small'})]);
+  assert.equal(limited,false);
+  const roots=buildManagement(Object.keys(many).map(name=>definition(name,'value')));
+  assert.equal(roots.length,8000);
+  assert.equal(limited,true);
+});
+
+test('management keeps separate owners and nested inventory paths without resolving across plays',()=>{
+  const first={scope:'play',owner:'Play 1'}, second={scope:'task',owner:'Play 2 · Task 1'};
+  const host={scope:'host',owner:'web',source:'inventory.yml',edit_path:['all','hosts','web','settings']};
+  const records=[
+    definition('site','{{ region }}',{...first,inline:true,inlineOwner:first}),
+    definition('site','south',{...second,inline:true,inlineOwner:second}),
+    definition('region','north',{...second,inline:true,inlineOwner:second}),
+    definition('hidden','protected-sample',{...second,secret:true}),
+    definition('settings',{ports:[80,443]},host)
+  ];
+  const rows=build({path,records,management:true});
+  const sites=rows.filter(row=>row.name==='site');
+  assert.equal(sites.length,2);
+  assert.equal(sites[0].status,'expression');
+  assert.equal(sites[0].edit.owner,first);
+  assert.equal(sites[1].edit.owner,second);
+  const edit=one(rows,'settings.ports[1]').edit;
+  assert.deepEqual(edit.path.slice(edit.rootIndex),['settings','ports',1]);
+  assert.equal(one(rows,'hidden').edit,undefined);
+  assert.ok(!JSON.stringify(rows).includes('protected-sample'));
+});
+
 test('runtime, loop, readonly, protected and ambiguous targets never get an inferred edit path',()=>{
   const records=[
     definition('declared',{value:'external'},{source:'env/common.yml'}),
@@ -398,5 +436,17 @@ test('proposed edits reject protected, cyclic and unsafe structures',()=>{
   assert.equal(canEditValue('ansible_password',''),false);
   assert.ok(canEditValue('ansible_checkpoint_use_api_key',false));
   assert.ok(canEditValue('settings',[{foo:null,bar:'{{ my_object }}',count:0}]));
+});
+
+test('new credential variables accept references or empty values and keep existing masked values protected',()=>{
+  const {canCreateValue,canEditValue}=build;
+  for(const reference of ['{{ vault_password }}','',null]) {
+    assert.equal(canCreateValue('ansible_password',reference),true);
+    assert.equal(canEditValue('ansible_password',reference),false);
+  }
+  assert.equal(canCreateValue('ansible_password','example literal'),false);
+  assert.equal(canCreateValue('settings',[{ansible_password:'example literal'}]),false);
+  assert.equal(canCreateValue('settings',{constructor:1}),false);
+  assert.equal(canCreateValue('__proto__','{{ vault_password }}'),false);
 });
 

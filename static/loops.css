@@ -33,10 +33,3 @@
 .loop-group .loop-children { margin:10px 0 0; padding:8px 8px 8px 29px; font-size:12px; background:#f3f7fb; border-radius:6px; line-height:1.65; }
 .loop-children li { overflow-wrap:anywhere; }
 #yaml-file { margin-top:8px; }
-@media(max-width:560px) {
-  #loop-dialog { padding:15px; }
-  #loop-dialog .loop-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
-  #loop-dialog .actions { flex-wrap:wrap; }
-  #loop { padding:7px; }
-  #loop .icon { display:none; }
-}

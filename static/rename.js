@@ -46,6 +46,12 @@ const renameUI=(()=>{
     }
     if(!data.references.length) fragment.prepend(el('p','','No matching references found in the scanned files.'));
     list.append(fragment);
+    const separate=(data.pending || []).filter(name=>!data.writes.includes(name));
+    if(separate.length){
+      const other=el('details');other.append(el('summary','','Other pending drafts scanned ('+separate.length+')'));
+      for(const name of separate) other.append(el('div','rename-file',name));
+      list.append(other);
+    }
     list.scrollTop=0;
     message.hidden=!data.warnings.length && !data.drafts.length && !skipped;
     message.textContent=[
@@ -70,7 +76,8 @@ const renameUI=(()=>{
     list.replaceChildren(el('p','','Scanning YAML files, included tasks and Jinja templates.'));
     effect.replaceChildren();
     try {
-      const data=await api('rename-preview',current.body);
+      const workspace=await sourceDrafts.renameSnapshot();
+      const data=await api('rename-preview',{...current.body,workspace});
       if(pending!==current) return;
       current.revision=data.revision;
       showReport(data);
@@ -101,7 +108,8 @@ const renameUI=(()=>{
     summary.textContent='Verifying and saving changes…';
     let result;
     try {
-      result=await api('rename-apply',{...item.body,revision:item.revision});
+      const workspace=await sourceDrafts.renameSnapshot();
+      result=await api('rename-apply',{...item.body,workspace,revision:item.revision});
     } catch(err) {
       message.hidden=false;
       message.textContent=err.message;
@@ -116,17 +124,7 @@ const renameUI=(()=>{
     setBusy(true);
     let note='Updated '+plural(result.count,'reference')+' and saved '+plural(result.writes.length,'file')+'.';
     try {
-      const modified=new Set(result.writes);
-      variablePicker.invalidate();
-      if(modified.has(path) || Object.keys(doc.companions || {}).some(file=>modified.has(sibling(file)))) {
-        const saved=await api('open',{path});
-        const prev=[active,selected,groupIndex];
-        if(!files.includes(path)) files=[...files,path].sort();
-        setDoc(path,saved);
-        [active,selected,groupIndex]=prev;
-        render();
-      }
-      await projectUI.refreshRenamed(modified,item.body);
+      await sourceDrafts.updated(result.reviewed || result.writes,{},item.body);
     } catch(err) {
       note='Files saved. Reopen the project to reload them. '+err.message;
     } finally {
@@ -142,16 +140,16 @@ const renameUI=(()=>{
 
   function review({scope,source,owner,changes,proposed,draft,index}) {
     if(pending) return Promise.resolve('cancel');
-    const body={scope,source,changes,drafts:projectUI.renameDrafts(draft)};
+    const body={scope,source,changes,drafts:draft?[draft]:[]};
     if(owner) body.owner=owner;
-    if(proposed || dirty) {
-      body.book={path,plays:proposed || doc.plays,text:doc.text,originalCompanions:doc.companions || {},dirty,
+    if(proposed) {
+      body.book={path,plays:proposed,text:doc.text,original:canvasOriginal(doc),originalCompanions:doc.companions || {},dirty,
         invalid:doc.plays.some(p=>p.tasks.some(t=>invalid.get(t)?.size || t.children?.some(c=>invalid.get(c)?.size)))};
     }
     if(proposed) {
       const inner=scope!=='play' && activeGroup();
       body.source=inner?sibling(inner.args.file):path;
-      body.play=inner?null:active;
+      body.play=inner || doc.kind==='tasks'?null:active;
       if(scope!=='play') body.task=index??selected;
     }
     names.replaceChildren();

@@ -6,6 +6,7 @@ const variablePicker=(()=>{
   const dialog=$('#variables-dialog'), search=$('#var-search'), list=$('#variable-list');
   const scope=$('#var-scope'), status=$('#var-status'), others=$('#var-others'), mode=$('#var-mode');
   const controls=new WeakMap();
+  const inlineOwners=new WeakMap();
   const feedback=$('#var-feedback');
   const scopes={loop:'Loop',task:'Task',play:'Play',host:'Host',group:'Group',overall:'Overall',
     registered:'Registered',builtin:'Built-in',file:'File'};
@@ -13,13 +14,13 @@ const variablePicker=(()=>{
   const refPattern=/\{\{\s*([a-zA-Z_]\w*(?:(?:\.[a-zA-Z_]\w*)|(?:\[\s*(?:\d+|'[^']*'|"[^"]*")\s*\]))*)\s*([^{}]*?)\s*\}\}/g;
   const canonical=name=>name.replace(/\[\s*['"]([a-zA-Z_]\w*)['"]\s*\]/g,'.$1').replaceAll('"',"'");
   const formatted=name=>'{{ '+name+' }}';
-  let sourceKey='', pending, activeIndex, timer, request=0, focus, choices=[], limit=120;
+  let sourceKey='', pending, activeIndex, timer, request=0, focus, managing=false, choices=[], limit=120;
   const sequence=['loop','task','registered','play','host','group','overall','builtin','file'];
   const isLoop=row=>row.scope==='loop';
   const scopeName=r=>scopes[r.scope] || r.scope;
-  const owner=r=>r.owner && !['overall','builtin','loop','play'].includes(r.scope)?referenceView.plain(r.owner):'';
+  const owner=r=>r.owner && (managing || !['overall','builtin','loop','play'].includes(r.scope))?referenceView.plain(r.owner):'';
   const sourceName=r=>r.source || 'Ansible';
-  const readable=r=>r.scope==='file'?'File not loaded':r.applicable===false?'Other target':r.applicable===null?'Target uncertain':'';
+  const readable=r=>managing?'':r.scope==='file'?'File not loaded':r.applicable===false?'Other target':r.applicable===null?'Target uncertain':'';
   function references(text,expression=false) {
     // Match only paths. Never attempt to run filters, tests or a template.
     if(expression && !text.includes('{{') && text.trim() && !text.trim().startsWith('[')) {
@@ -35,10 +36,45 @@ const variablePicker=(()=>{
     clearTimeout(timer);
     pending=null;sourceKey='';activeIndex=null;request++;
   }
+  function playbookOwners() {
+    const owners=[];
+    for(const [index,play] of (doc?.plays || []).entries()) {
+      const label=play.taskFile?path:'Play '+(index+1)+(play.name?' · '+referenceView.plain(play.name):'');
+      if(!play.taskFile) owners.push({scope:'play',label,play,editable:!play.readonly && !play.vars_readonly});
+      function visit(items,prefix='',editable=true,protectedGroup=false,parent=null) {
+        for(const [i,item] of (items || []).entries()) {
+          const position=prefix+(i+1);
+          const secret=protectedGroup || !!item.extras?.no_log;
+          const canEdit=editable && !item.readonly && !secret;
+          const owner=label+' · Task '+position+(item.name && !secret?' · '+referenceView.plain(item.name):'');
+          owners.push({scope:'task',label:owner,play,task:item,parent,editable:canEdit,secret});
+          if(item.children) visit(item.children,position+'.',canEdit,secret,item);
+        }
+      }
+      visit(play.tasks,'',!play.readonly);
+    }
+    return owners;
+  }
+  function playbookDefinitions() {
+    const records=[];
+    for(const entry of playbookOwners()) {
+      const {scope,label:owner,editable,secret}=entry;
+      const values=entry.task?entry.task.extras?.vars:entry.play.vars;
+      if(!isMap(values)) continue;
+      // Edit descriptors may be inspected or logged. Keep the full play/task,
+      // including unrelated protected values, outside the displayed index.
+      const location={scope,owner};
+      inlineOwners.set(location,entry);
+      for(const [name,value] of Object.entries(values)) {
+        records.push({name,value,source:path,scope,owner,inlineOwner:location,inline:editable,secret,draft:dirty});
+      }
+    }
+    return records;
+  }
   async function getIndex() {
     const play=current(), row=selected;
-    if(!play || !task()) return null;
-    const context={name:play.name,hosts:play.hosts,vars_files:play.readonly_files || play.vars_files || []};
+    if(!task() && !managing) return null;
+    const context={name:play?.name,hosts:play?.hosts,vars_files:play?.readonly_files || play?.vars_files || []};
     const token=JSON.stringify([path,context]);
     if(sourceKey!==token || !pending) {
       sourceKey=token;
@@ -46,9 +82,15 @@ const variablePicker=(()=>{
         .catch(err=>({records:[],warnings:[err.message]}));
     }
     const p=pending;
-    const {records,warnings}=await p;
+    const result=await p;
     if(p!==pending || play!==current() || selected!==row) return null;
-    const rows=buildVariableIndex({records,path,...loopUI.context(play,row)});
+    const {records}=result, warnings=[...(result.warnings || [])];
+    // A project-wide list includes unrelated plays and targets. Show their stored
+    // expressions without resolving them against a different play's definitions.
+    const rows=managing?
+      buildVariableIndex({records:[...playbookDefinitions(),...records],path,management:true,
+        onLimit:()=>warnings.push('Preview limit reached. Some definitions or nested fields are available only in the source editor.')}):
+      buildVariableIndex({records,path,...loopUI.context(play,row)});
     const byName=new Map();
     for(const entry of rows) {
       const key=canonical(entry.name);
@@ -85,7 +127,10 @@ const variablePicker=(()=>{
       const item=rows[0] || all[0];
       if(!item && options.expression && !source.includes('{{')) continue;
       const link=el('button','var-inspect');
-      link.onclick=()=>open(input,ref.name,direct?ref.name:root);
+      const editable=direct && rows.length===1 && item.edit;
+      link.onclick=()=>{
+        if(open(input,ref.name,direct?ref.name:root) && editable) editDefinition(item,link);
+      };
       const title=values.length>1 || ref.rest || ref.token!==source.trim()?ref.name+' · ':'';
       if(!item) {
         link.append(el('span','state-dot runtime'),el('span','bound-preview',title+'No local definition · check at runtime'));
@@ -100,7 +145,7 @@ const variablePicker=(()=>{
         }
         if(rows.length>2) body.append(el('span','bound-source','View all definitions'));
         link.append(el('span','state-dot '+(many?'partial':item.status)),body);
-        link.title=(many?rows:[item]).map(info).join('\n\n');
+        link.title=(editable?'Edit value\n':'')+(many?rows:[item]).map(info).join('\n\n');
       }
       link.append(icon('next'));
       box.append(link);
@@ -115,8 +160,8 @@ const variablePicker=(()=>{
       const result=await getIndex();
       if(serial!==request || !result) return;
       activeIndex=result;
-      document.querySelectorAll('#settings [data-pickable]').forEach(drawBinding);
-      if(dialog.open && focus) populate();
+      if(!managing) document.querySelectorAll('#settings [data-pickable]').forEach(drawBinding);
+      if(dialog.open) populate();
     } catch(err) {
       if(serial===request && dialog.open) {
         list.replaceChildren();
@@ -167,19 +212,38 @@ const variablePicker=(()=>{
   }
   function open(input,match,query=match) {
     if(!input.isConnected || dialog.open || busy) return;
+    managing=false;
     const options=controls.get(input);
     focus=fieldTarget(input,options,match);
     mode.value=focus.replace?'replace':'insert';
     mode.hidden=!focus.text;
     mode.options[1].text=focus.at?'Replace reference':focus.start!==focus.end?'Replace selection':'Insert at cursor';
     if(focus.at?.rest) mode.value='insert';
-    feedback.hidden=true;
     $('#var-context').textContent=options.label+' · '+(referenceView.plain(current().name) || path);
     $('#var-help').textContent=options.expression?
       'Choose a name to use in this condition. Edit value changes the definition.':
       'Choose a name to link this field. Edit value changes the definition wherever it’s used.';
+    openList(query);
+    return true;
+  }
+  function manage() {
+    if(dialog.open || busy) return;
+    managing=true;focus=null;
+    mode.hidden=true;
+    $('#var-context').textContent=path?'Variable files, inventories and '+path:'Variable files and inventories';
+    $('#var-help').textContent='Select a variable to edit its value. Search or filter to see nested fields.';
+    invalidate();
+    openList();
+  }
+  function openList(query) {
+    $('#var-project').hidden=!managing;
+    feedback.hidden=true;
+    $('#var-new').hidden=false;
+    $('#var-title').textContent=managing?'Manage variables':'Choose a variable';
     search.value=query || '';
-    scope.value='';status.value='';others.checked=false;
+    scope.value='';status.value='';others.checked=managing;
+    $('#var-others-label').hidden=true;
+    for(const option of scope.options) option.hidden=managing && ['builtin','registered','loop'].includes(option.value);
     list.replaceChildren(el('p','muted','Reading variable definitions…'));
     $('#var-count').textContent='Loading…';
     $('#var-warnings').hidden=true;
@@ -188,6 +252,21 @@ const variablePicker=(()=>{
     search.focus();search.select();
     refresh();
   }
+  $('#var-new').onclick=()=>{
+    const query=search.value.trim();
+    const allowTask=focus?.options.kind!=='extras' || focus.options.key!=='vars';
+    feedback.hidden=true;
+    variableManager.create({name:/^[a-zA-Z_]\w*$/.test(query)?query:'',useInField:!managing,allowTask,onApply:row=>{
+      if(focus && !managing) {
+        insert(row);
+      } else {
+        search.value=row.name;status.value='';scope.value='';
+        const destination=[scopes[row.scope],row.owner,row.source].filter(Boolean).join(' · ');
+        feedback.textContent=(row.saved?'Saved '+row.name:'Added '+row.name+' to draft')+' · '+destination;
+        feedback.hidden=false;
+      }
+    }});
+  };
 
   function insert(row) {
     if(!focus) return;
@@ -248,6 +327,53 @@ const variablePicker=(()=>{
       pathKey.focus();
     }
   };
+  function playbookLocation(edit) {
+    const owner=inlineOwners.get(edit.owner);
+    const playIndex=doc.plays.indexOf(owner.play);
+    const group=owner.parent?owner.play.tasks.indexOf(owner.parent):-1;
+    const items=owner.parent?owner.parent.children:owner.play.tasks;
+    const taskIndex=owner.task?items.indexOf(owner.task):0;
+    if(playIndex===-1 || (owner.parent && group===-1) || taskIndex===-1)
+      throw Error('This definition moved. Refresh the list and try again.');
+    return {owner,playIndex,group,taskIndex:items.length?taskIndex:-1};
+  }
+  async function openDefinition(row) {
+    if(busy) return;
+    try {
+      if(row.edit.kind==='file') {
+        if(await projectUI.openDefinition(row)) dialog.close();
+        return;
+      }
+      const {owner,playIndex,group,taskIndex}=playbookLocation(row.edit);
+      if(!await projectUI.navigate('playbooks')) return;
+      active=playIndex;groupIndex=group;selected=taskIndex;editKey=null;
+      dialog.close();
+      const inspector=render();
+      const name=row.edit.path[0];
+      if(row.edit.kind==='play') {
+        editPlay();
+        $('#play-vars').open=true;
+        const definition=[...$('#play-values').children].find(item=>item.originalName===name);
+        definition?.querySelector('input')?.focus();
+      } else {
+        await inspector;
+        if(task()!==owner.task || projectUI.active()) return;
+
+        const input=$('#extras-vars');
+        if(input) {
+          for(let container=input.parentElement;container;container=container.parentElement)
+            if(container.tagName==='DETAILS') container.open=true;
+          input.focus();
+          const key=JSON.stringify(name);
+          const at=input.value.indexOf('\n  '+key+':');
+          if(at>=0) input.setSelectionRange(at+3,at+3+key.length);
+        }
+      }
+    } catch(err) {
+      if(dialog.open) {feedback.textContent=err.message;feedback.hidden=false;}
+      else notify(err.message);
+    }
+  }
   function resultButton(row) {
     const b=el('button','var-result');
     Object.assign(b.dataset,{variable:row.name,scope:row.scope,status:row.status});
@@ -267,10 +393,13 @@ const variablePicker=(()=>{
     source.append(el('span','var-file',sourceName(row)));
     if(row.note) source.append(el('span','var-note',row.note));
     b.append(label,value,target,source);
-    b.onclick=()=>insert(row);
+    if(managing) {
+      b.disabled=!row.edit;
+      b.onclick=()=>editDefinition(row,b);
+    } else b.onclick=()=>insert(row);
     const line=el('div','var-item');
     line.append(b);
-    if(row.jsonPath) {
+    if(row.jsonPath && !managing) {
       const pick=button('Pick field',null,()=>choosePath(row));
       pick.className='edit-variable';
       pick.dataset.jsonField=row.name;
@@ -278,11 +407,12 @@ const variablePicker=(()=>{
       pick.prepend(icon('plus'));
       line.append(pick);
     } else if(row.edit) {
-      const edit=button('Edit value',null,()=>editDefinition(row,edit));
+      const edit=managing?button('Open definition',null,()=>openDefinition(row)):
+        button('Edit value',null,()=>editDefinition(row,edit));
       edit.className='edit-variable';
-      edit.prepend(icon('edit'));
-      edit.dataset.editVariable=row.name;
-      edit.setAttribute('aria-label','Edit value of '+row.name+' in '+sourceName(row));
+      edit.prepend(icon(managing?'file':'edit'));
+      edit.dataset[managing?'openDefinition':'editVariable']=row.name;
+      edit.setAttribute('aria-label',(managing?'Open definition of ':'Edit value of ')+row.name+' in '+sourceName(row));
       line.append(edit);
     } else {
       const reason=isLoop(row)?'Loop sample':row.status==='masked'?'Protected':
@@ -298,7 +428,8 @@ const variablePicker=(()=>{
     for(let i=list.querySelectorAll('.var-result').length;i<count;i++) {
       fragment.append(resultButton(choices[i]));
     }
-    if(!count) fragment.append(el('p','var-empty','No matches. Try a different name, scope or value status.'));
+    if(!count) fragment.append(el('p','var-empty',search.value || scope.value || status.value?
+      'No matches. Change your filters or choose New variable.':'No variables yet. Choose New variable to add one.'));
     if(count<choices.length) {
       const more=button('Show more variables',null,()=>{
         more.remove();
@@ -311,17 +442,17 @@ const variablePicker=(()=>{
     list.append(fragment);
   }
   function filter() {
-    if(!activeIndex || !dialog.open || !focus) return;
+    if(!activeIndex || !dialog.open) return;
     clearPath();
     const query=canonical(search.value.replace(/{{|}}/g,'').trim()).toLowerCase();
     const words=query.split(/\s+/);
-    const target=focus.at && canonical(focus.at.name);
-    const listField=focus.options.type==='list';
+    const target=focus?.at && canonical(focus.at.name);
+    const listField=focus?.options.type==='list';
     const rank=row=>{
       const name=canonical(row.name);
       if(name===target) return -100;
       if(query && name.toLowerCase()===query) return -90;
-      let rank=row.applicable===false?100:0;
+      let rank=!managing && row.applicable===false?100:0;
       if(query && !name.toLowerCase().startsWith(query)) rank+=name.toLowerCase().includes(query)?40:80;
       if(listField && row.type==='list') rank-=10;
       if(!isLoop(row) && name.includes('.')) rank+=10;
@@ -329,9 +460,12 @@ const variablePicker=(()=>{
       return rank+sequence.indexOf(row.scope);
     };
     const filtered=[];
+    const topLevel=managing && !query && !scope.value && !status.value;
     for(const row of activeIndex.rows) {
+      if(managing && ['builtin','registered','loop'].includes(row.scope)) continue;
+      if(topLevel && !/^\w+$/.test(row.name)) continue;
       // A loop alias only exists after Ansible has evaluated the iterable.
-      if(isLoop(row) && focus.options.kind==='extras' && ['loop','with_items'].includes(focus.options.key)) continue;
+      if(isLoop(row) && focus?.options.kind==='extras' && ['loop','with_items'].includes(focus.options.key)) continue;
       if((!others.checked && row.applicable===false) || (scope.value && row.scope!==scope.value) ||
          (status.value && row.status!==status.value)) continue;
       if(query) {
@@ -349,7 +483,7 @@ const variablePicker=(()=>{
     const warnings=$('#var-warnings');
     warnings.textContent=(activeIndex.warnings || []).join(' ');
     warnings.hidden=!warnings.textContent;
-    $('#var-others-label').hidden=!activeIndex.rows.some(row=>row.applicable===false);
+    $('#var-others-label').hidden=managing || !activeIndex.rows.some(row=>row.applicable===false);
     filter();
   }
   scope.add(new Option('All scopes',''));
@@ -368,15 +502,18 @@ const variablePicker=(()=>{
     if(!choices.length) return;
     if(e.key==='ArrowDown' || e.key==='Enter') {
       e.preventDefault();
-      if(e.key==='Enter') insert(choices[0]);
-      else list.querySelector('.var-result')?.focus();
+      const first=list.querySelector('.var-result:enabled');
+      if(e.key==='Enter') first?.click();
+      else first?.focus();
     }
   };
   list.onkeydown=e=>{
     if(e.key!=='ArrowDown' && e.key!=='ArrowUp') return;
     e.preventDefault();
     const current=e.target.closest('.var-item') || e.target;
-    const next=e.key==='ArrowDown'?current.nextElementSibling:current.previousElementSibling;
+    const direction=e.key==='ArrowDown'?'nextElementSibling':'previousElementSibling';
+    let next=current[direction];
+    while(next?.querySelector('.var-result:disabled')) next=next[direction];
     if(next) (next.querySelector('.var-result') || next).focus();
     else if(e.key==='ArrowUp') search.focus();
   };
@@ -434,6 +571,7 @@ const variablePicker=(()=>{
     editing={row,trigger,inputs:new Map()};
     const file=row.edit.kind==='file';
     $('#var-title').textContent='Edit variable value';
+    $('#var-new').hidden=true;
     $('#var-edit-name').textContent=row.name;
     $('#var-edit-source').textContent=[scopeName(row),owner(row),sourceName(row)].filter(Boolean).join(' · ');
     const effect=$('#var-edit-effect');
@@ -455,15 +593,15 @@ const variablePicker=(()=>{
     form.hidden=true;
     referenceView.set(field,'');
     dialog.classList.remove('editing-value');
-    $('#var-title').textContent='Choose a variable';
+    $('#var-new').hidden=false;
+    $('#var-title').textContent=managing?'Manage variables':'Choose a variable';
     if(dialog.open) (trigger.isConnected?trigger:search).focus();
   }
-  function readDefinition() {
-    const source=referenceView.raw(field);
+  function readValue(kind,source,booleanValue,old) {
     const text=source.trim();
-    switch(type.value) {
+    switch(kind) {
       case 'null': return null;
-      case 'boolean': return flag.value==='true';
+      case 'boolean': return booleanValue==='true';
       case 'number': {
         if(!/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(text) || !Number.isFinite(Number(text)))
           throw Error('Enter a valid number.');
@@ -472,7 +610,6 @@ const variablePicker=(()=>{
       case 'expression': {
         const name=referenceView.plain(text).trim();
         if(!name || /\{\{|\}\}|\{%|%\}/.test(name)) throw Error('Enter one variable name or expression.');
-        const old=editing.row.edit.value;
         if(valueType(old)==='expression' && referenceView.plain(old).trim()===name) return old;
         return formatted(name);
       }
@@ -480,25 +617,27 @@ const variablePicker=(()=>{
       case 'mapping': {
         let value;
         try {value=JSON.parse(source);} catch {throw Error('Check the JSON syntax and try again.');}
-        if(valueType(value)!==type.value) throw Error(type.value==='list'?'Enter a JSON array.':'Enter a JSON object.');
+        if(valueType(value)!==kind) throw Error(kind==='list'?'Enter a JSON array.':'Enter a JSON object.');
         return value;
       }
       default:return source;
     }
   }
   function editLocal(edit,value) {
-    const target=edit.kind==='play'?current():task().extras;
-    if(edit.kind==='task' && invalid.get(task())?.has('extras-vars'))
+    const location=edit.owner && playbookLocation(edit).owner;
+    const owner=edit.kind==='play'?(location?.play || current()):(location?.task || task());
+    const target=edit.kind==='play'?owner:owner.extras;
+    if(edit.kind==='task' && invalid.get(owner)?.has('extras-vars'))
       throw Error('Correct the task variables field before editing a definition.');
     const vars=structuredClone(target.vars);
     projectUI.replaceVariable(vars,edit,value);
     track();
     target.vars=vars;
-    if(edit.kind==='task') {
+    if(edit.kind==='task' && owner===task()) {
       const area=$('#extras-vars');
       if(area) {
         referenceView.set(area,JSON.stringify(vars,null,2));
-        if(focus.input===area) {
+        if(focus?.input===area) {
           focus=fieldTarget(area,focus.options);
           mode.value=focus.replace?'replace':'insert';
         }
@@ -512,7 +651,7 @@ const variablePicker=(()=>{
     const row=editing.row, edit=row.edit;
     error.hidden=true;
     try {
-      const value=readDefinition();
+      const value=readValue(type.value,referenceView.raw(field),flag.value,edit.value);
       saving=true;form.inert=true;
       dialog.querySelector('[data-close]').disabled=true;
       if(edit.kind==='file') await projectUI.editVariableFile(row.source,edit,value,save);
@@ -545,7 +684,12 @@ const variablePicker=(()=>{
   dialog.onclose=()=>{
     // A close event from the previous field can arrive after the next picker opens.
     if(dialog.open) return;
-    clearPath();exitEdit();focus=null;choices=[];list.replaceChildren();
+    const wasManaging=managing;
+    clearPath();exitEdit();focus=null;managing=false;choices=[];list.replaceChildren();
+    if(wasManaging) {
+      activeIndex=null;
+      refresh();
+    }
   };
-  return {invalidate,refresh,bind};
+  return {invalidate,refresh,bind,manage,readValue,playbookOwners};
 })();

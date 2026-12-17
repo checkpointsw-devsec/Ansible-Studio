@@ -82,44 +82,8 @@
   .key-info small { display: inline; margin-left: 8px; }
   #data-scroll { padding: 14px; }
 }
-@media (max-width:880px) {
-  #project-data { grid-template-columns: 205px minmax(0,1fr); grid-template-rows: minmax(300px,1fr) auto; overflow: auto; }
-  #records { grid-row: 1/3; }
-  #relationships { grid-column: 2; border-top: 1px solid var(--line); border-left: none; max-height: 32dvh; }
-  #relationships h2 { min-height: 48px; }
-  .name-block h2 { font-size: 17px; }
-  #sections { padding-inline: 8px; }
-  #sections button { padding-inline: 10px; }
-}
-@media (max-width:660px) {
-  #sections { gap: 1px; justify-content: space-around; }
-  #sections .spacer,#project-label,#sections .icon { display: none; }
-  #sections button { padding-inline: 6px; font-size: 12px; }
-  #project-data { display: block; }
-  #records { border: none; max-height: 38dvh; }
-  #record-footer { display: none; }
-  #records>.row { min-height: 48px; }
-  #record-list { display: flex; flex: none; max-height: 90px; gap: 5px; }
-  .record { flex: none; width: auto; max-width: 190px; }
-  .record-copy strong, .record-copy small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #data-center .toolbar { min-height: 46px; }
-  #relationships { max-height: none; }
-  #data-scroll { overflow: visible; }
-  .field-actions button { padding: 3px; }
-  .data-tools { padding: 12px; }
-  .data-tools h3 { font-size: 10px; }
-  #data-heading { margin-bottom: 12px; }
-}
-
-
 #var-select { margin-top: 8px; color: var(--green); }
 .play-link-title { display: block; font-size: 13px; font-weight: 600; margin-bottom: 12px; overflow-wrap: anywhere; }
 #relationships .relation-list > h3 { margin-bottom: 10px; }
 .whole-list { display:flex; gap: 7px; align-items: center; margin-top: 7px; font-size: 12px; font-weight: 500; cursor: pointer; }
 .whole-list input { width: auto; margin: 0; accent-color: var(--green); }
-@media (max-width:1020px) { [data-panel=library] #library { top:110px; } }
-@media (max-width:780px) { [data-panel=settings] #inspector { top:110px; } }
-@media (max-width:660px) {
-  #sections button { min-width: 0; gap: 4px; padding-inline: 3px; }
-  #data-breadcrumbs button { max-width: 56vw; }
-}

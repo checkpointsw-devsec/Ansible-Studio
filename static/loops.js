@@ -4,6 +4,8 @@
 const loopModel=(()=>{
   const identifier=/^[A-Za-z_][A-Za-z_0-9]*$/;
   const reserved=new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
+  const isReservedName=name=>reserved.has(name);
+  const validVariableName=name=>typeof name==='string' && identifier.test(name) && !isReservedName(name);
   const hasLoop=task=>task?.extras?.loop!=null || task?.extras?.with_items!=null;
   const alias=task=>task?.extras?.loop_control?.loop_var || 'item';
   const loopKey=task=>task?.extras?.with_items!=null?'with_items':'loop';
@@ -30,7 +32,7 @@ const loopModel=(()=>{
     return lines.length>1?lines:lines[0];
   }
   function settings(task,items,name,when) {
-    if(!identifier.test(name) || reserved.has(name)) throw Error('Use a valid item name, e.g. device or site_name.');
+    if(!validVariableName(name)) throw Error('Use a valid item name, e.g. device or site_name.');
     if(typeof items==='string' && items.slice(2,-2).trim()===name)
       throw Error('Give the current item a different name from the list variable.');
     const extra={...task?.extras};
@@ -89,7 +91,7 @@ const loopModel=(()=>{
       return 'Choose either loop or a with_ lookup for this task.';
     return '';
   }
-  return {hasLoop,alias,loopKey,immovable,parseItems,parseWhen,settings,canGroup,group,ungroup,resetCopy,problem};
+  return {hasLoop,alias,loopKey,immovable,parseItems,parseWhen,validVariableName,isReservedName,settings,canGroup,group,ungroup,resetCopy,problem};
 })();
 if(typeof module==='object' && module.exports) module.exports=loopModel;
 
@@ -255,7 +257,7 @@ const loopUI=typeof document==='undefined'?null:(()=>{
   function navigate() {
     editKey=null;
     variablePicker.invalidate();
-    showPanel();
+
     render();
     $('#scroll').scrollTop=0;
     $('#steps .chosen')?.scrollIntoView({block:'nearest'});
@@ -276,6 +278,7 @@ const loopUI=typeof document==='undefined'?null:(()=>{
     edit.disabled=!allowed(task());
     edit.title=edit.disabled?'Select an editable task that supports loops':'Repeat one or more tasks with conditions';
     $('#loop-trail').hidden=!activeGroup();
+    $('#leave-loop').textContent=doc?.kind==='tasks'?'← Back to task file':'← Back to play';
     if(activeGroup()) $('#loop-trail-name').textContent=summary(activeGroup());
   }
   function decorate(item,card,body) {

@@ -27,14 +27,3 @@
 #folder-discard:enabled:hover { background:#902337; }
 #project-dialog[aria-busy="true"] { cursor:progress; }
 #project-dialog[aria-busy="true"] #folder-list { opacity:.55; }
-@media (max-width:780px) {
-  #project-label { display:none; }
-  #sections #open-project { margin-left:0; }
-}
-@media (max-width:660px) {
-  #sections #open-project { padding:6px 8px; }
-  #sections #open-project>span:last-child { display:none; }
-  #sections #open-project .icon { display:inline-flex; }
-  #project-dialog { padding:17px; }
-  #folder-browse { margin-left:0; }
-}

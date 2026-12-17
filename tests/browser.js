@@ -124,6 +124,25 @@ all:
       when: inventory_hostname == 'localhost'
 `;
   await fs.writeFile(playbook, original);
+  const nested = path.join(project, 'workflows');
+  await fs.mkdir(nested);
+  await fs.writeFile(path.join(nested, 'managed.yml'), `---
+- name: Manage definitions
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Show message
+      ansible.builtin.debug:
+        msg: First play
+- name: Other play
+  hosts: all
+  tasks:
+    - name: Show status
+      vars:
+        status_label: Staged
+      ansible.builtin.debug:
+        msg: "{{ status_label }}"
+`);
   await fs.writeFile(path.join(collection, 'galaxy.yml'),
     'namespace: workshop\nname: demo\nversion: 1.0.0\n');
   await fs.writeFile(path.join(modules, 'greeting.py'), `DOCUMENTATION = r"""
@@ -155,9 +174,9 @@ async function run() {
   let socket;
   let evaluate;
   let launchError;
-  function launch(exe, args, env = process.env) {
+  function launch(exe, args, env = process.env, cwd = path.join(__dirname, '..')) {
     const child = spawn(exe, args, {
-      cwd: path.join(__dirname, '..'), env, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore']
+      cwd, env, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore']
     });
     children.push(child);
     child.on('error', error => { launchError = error; });
@@ -166,8 +185,9 @@ async function run() {
   try {
     const { project, collection, playbook, original } = await fixtures(folder);
     const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-    const server = launch(python, ['-B', '-u', 'server.py', '--no-browser', '--port', '0', '--project', project],
-      { ...process.env, ANSIBLE_EDITOR_CONFIG_DIR: path.join(folder, 'config') });
+    const executable = /[\\/]/.test(python) ? path.resolve(__dirname, '..', python) : python;
+    const server = launch(executable, ['-B', '-u', path.join(__dirname, '..', 'server.py'), '--no-browser', '--port', '0', '--project', project],
+      { ...process.env, ANSIBLE_EDITOR_CONFIG_DIR: path.join(folder, 'config') }, folder);
     let output = '';
     server.stdout.on('data', data => { output += data.toString(); });
     const url = await until(() => {
@@ -297,6 +317,24 @@ async function run() {
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await cdp('Page.navigate', { url });
     await visible('#steps .step');
+    await require('./catalogs-browser')({click,choose,fill,visible,until,evaluate,cdp});
+    await require('./draft-recovery-browser')({folder,project,click,fill,visible,until,evaluate,cdp});
+    await require('./file-move-browser')({folder,project,click,fill,visible,until,evaluate,cdp});
+    await require('./source-assist-browser')({folder,project,click,fill,visible,until,evaluate,cdp});
+    await require('./run-comparison-browser')({folder,project,click,fill,choose,visible,until,evaluate,cdp});
+    await require('./task-breakpoints-browser')({folder,project,click,fill,choose,visible,until,evaluate,cdp});
+    await require('./environment-compare-browser')({folder,project,click,fill,choose,visible,until,evaluate,cdp});
+    await require('./explorer-browser')({folder,project,click,fill,choose,visible,until,evaluate,cdp});
+    await require('./review-workspace-browser')({click, fill, visible, until, evaluate, cdp});
+    await require('./incoming-git-browser')({folder,project,click,fill,choose,visible,until,evaluate});
+    await require('./failure-details-browser')({project,click,fill,visible,until,evaluate});
+    await require('./run-source-browser')({project,click,visible,until,evaluate});
+    await require('./ini-edit-browser')({folder,project,click,fill,choose,visible,until,evaluate,cdp});
+    await require('./ini-inventory-browser')({project,click,visible,until,evaluate});
+    await require('./awx-revisions-browser')({click,fill,visible,until,evaluate});
+    await require('./source-search-browser')({project,click,fill,visible,until,evaluate,cdp});
+    await require('./gitlab-approvals-browser')({click,fill,visible,until,evaluate});
+    await require('./github-threads-browser')({click,fill,visible,until,evaluate});
     assert.equal(await evaluate(() => document.querySelector('#file').value), 'objects.yml');
     async function checkComponentGroups() {
       const expected = [
@@ -322,6 +360,7 @@ async function run() {
       await choose('#filter', '');
       assert.equal(await evaluate(() => document.querySelectorAll('#modules details[open]').length), 0);
     }
+    await click('#tab-components');
     await checkComponentGroups();
     console.log('Passed component ordering, collapsed defaults, group toggles, search and filters.');
     await click('#add-library');
@@ -1146,10 +1185,10 @@ async function run() {
       await until(() => evaluate(filename => !document.querySelector('#data-file-dialog').open &&
         document.querySelector('#data-file').value === filename, hostFile), 'opened new host variables file');
       await click('#record-add');
-      await fill('#record-name', 'ansible_port');
-      await choose('#record-value-type', 'number');
-      await fill('#record-value', '2222');
-      await click('#record-apply');
+      await fill('#manager-name', 'ansible_port');
+      await choose('#manager-type', 'number');
+      await fill('#manager-value', '2222');
+      await click('#manager-apply:not(:disabled)');
       await visible(record('ansible_port'));
       assert.equal(existsSync(path.join(project, hostFile)), false, 'A draft does not create its file');
       await saveAndWait();
@@ -1245,6 +1284,7 @@ async function run() {
         await visible('#rename-dialog[open] #rename-results');
         const references = await until(() => evaluate(name => {
           const content = document.querySelector('#rename-results').innerText;
+          if(document.querySelector('#rename-summary').textContent==='Could not complete the review') throw Error(content);
           return content.includes(name) && content;
         }, play), 'reference review for ' + play);
         assert.match(references, /(?:^|\D)9(?:\D|$)/, 'Show the line of the Jinja reference');
@@ -1292,6 +1332,445 @@ async function run() {
       console.log('Passed reference review, cancel, draft-only rename and undo, project rename and reopening.');
     }
     await checkVariableRename();
+
+    async function checkManagedVariables() {
+      const name = 'deployment_stage';
+      const playFile = 'workflows/managed.yml';
+      const inventoryFile = 'inventories/lab.yml';
+      const readText = file => fs.readFile(path.join(project, file), 'utf8');
+      const readYaml = async file => parseYaml(await readText(file));
+      const originalPlay = await readText(playFile);
+      const dialogOpen = id => evaluate(key => document.getElementById(key).open, id);
+
+      async function start(scope, target) {
+        await click('#var-new');
+        await fill('#manager-name', name);
+        await choose('#manager-scope:not(:disabled)', scope);
+        if (target) {
+          const value = await until(() => evaluate(label => [...document.querySelector('#manager-target').options]
+            .find(option => option.textContent.includes(label))?.value, target), 'destination ' + target);
+          await choose('#manager-target', value);
+        }
+      }
+      async function finish(action) {
+        await click(action);
+        await until(async () => !(await dialogOpen('variable-manager')), 'created variable');
+        await visible('#variables-dialog[open] #var-search');
+      }
+
+      await choose('#file', playFile);
+      await until(() => evaluate(() => document.querySelector('#args-msg')?.value === 'First play'),
+        'nested playbook loaded');
+      await click('#manage-variables');
+      await fill('#var-search', 'status_label');
+      await click('#variable-list .var-result[data-variable="status_label"]');
+      await fill('#var-edit-value', 'Ready');
+      await click('#var-apply');
+      await until(() => evaluate(() => document.querySelector('#var-value-editor').hidden), 'edited task in other play');
+      await start('play');
+      await choose('#manager-type', 'number');
+      await fill('#manager-value', '0');
+      await finish('#manager-apply');
+      assert.equal(await readText(playFile), originalPlay, 'Creating a play variable updates its draft');
+      await start('task', 'Show status');
+      await fill('#manager-name', 'supported_sites');
+      await choose('#manager-type', 'list');
+      await fill('#manager-value', 'East\nWest');
+      await finish('#manager-apply');
+
+      await start('host', 'CMA');
+      await fill('#manager-value', 'host-only');
+      await finish('#manager-save');
+      await start('group', 'checkpoint_mgmt');
+      await fill('#manager-value', 'group-only');
+      await finish('#manager-save');
+      const inventory = (await readYaml(inventoryFile)).all;
+      assert.equal(inventory.hosts.CMA[name], 'host-only');
+      assert.equal(inventory.children.checkpoint_mgmt.vars[name], 'group-only');
+      assert.equal(inventory.hosts.MDS[name], undefined);
+      assert.equal(await readText(playFile), originalPlay, 'Saving inventory preserves an unrelated play draft');
+
+      await start('host', 'CMA');
+      await fill('#manager-value', 'would overwrite');
+      await click('#manager-save');
+      await visible('#manager-error');
+      assert.equal((await readYaml(inventoryFile)).all.hosts.CMA[name], 'host-only');
+      await click('#manager-close');
+      await fill('#var-search', name);
+      await until(() => evaluate(key => document.querySelectorAll('#variable-list .var-result[data-variable="' + key + '"]').length === 3,
+        name), 'three independently editable definitions');
+      await click('#variables-dialog [data-close]');
+      await saveAndWait();
+      const plays = await readYaml(playFile);
+      assert.equal(plays[0].vars[name], 0);
+      assert.deepEqual(plays[1].tasks[0].vars, { status_label: 'Ready', supported_sites: ['East','West'] });
+      assert.equal(plays[0].tasks[0].vars, undefined, 'Changes to another play’s task preserve the selected task');
+
+      // Start on a data tab and edit the host version while the same name exists elsewhere.
+      await click('#nav-groups');
+      await click('#manage-variables');
+      await fill('#var-search', name);
+      await choose('#var-scope', 'host');
+      await click('#variable-list .var-result[data-variable="' + name + '"]');
+      await fill('#var-edit-value', 'updated-host');
+      await click('#var-save-file');
+      await until(() => evaluate(() => document.querySelector('#var-value-editor').hidden), 'saved host edit');
+      await click('[data-open-definition="' + name + '"]');
+      await until(() => evaluate(key => !document.querySelector('#variables-dialog').open &&
+        document.querySelector('#data-file').value === 'inventories/lab.yml' &&
+        document.activeElement?.dataset.key === key && document.activeElement.value === 'updated-host', name),
+        'host definition opened at its exact inventory value');
+      const updated = (await readYaml(inventoryFile)).all;
+      assert.equal(updated.hosts.CMA[name], 'updated-host');
+      assert.equal(updated.children.checkpoint_mgmt.vars[name], 'group-only');
+      assert.equal((await readYaml(playFile))[0].vars[name], 0);
+      await click('#nav-playbooks');
+      await click('button[data-pick-for="args-msg"]');
+      const variableFile = 'vars/settings.yml';
+      await start('file', 'New variable file');
+      assert.equal(await evaluate(() => document.querySelector('#manager-path').value), variableFile);
+      await visible('#manager-include');
+      assert.ok(await evaluate(() => document.querySelector('#manager-include').checked),
+        'New vars file is included in the play when creating from a field');
+      await fill('#manager-name', 'custom_message');
+      await fill('#manager-value', 'Host message');
+      await click('#manager-save');
+      await until(() => evaluate(() => !document.querySelector('#variables-dialog').open &&
+        document.querySelector('#args-msg').value.includes('custom_message')), 'new variable inserted in task field');
+      assert.equal((await readYaml(variableFile)).custom_message, 'Host message');
+      assert.ok(!(await readText(playFile)).includes('custom_message'), 'Saving a definition keeps the binding in the playbook draft');
+      await saveAndWait();
+      const [play] = await readYaml(playFile);
+      assert.deepEqual(play.vars_files, ['../vars/settings.yml']);
+      assert.equal(play.tasks[0]['ansible.builtin.debug'].msg, '{{ custom_message }}');
+      await click('button[data-pick-for="args-msg"]');
+      await start('file', 'New variable file');
+      assert.equal(await evaluate(() => document.querySelector('#manager-path').value), '',
+        'Creating another file requires a new path when the default already exists');
+      const existing = await evaluate(file => [...document.querySelector('#manager-target').options]
+        .find(option => option.textContent === file).value, variableFile);
+      await choose('#manager-target', existing);
+      await fill('#manager-name', 'other_message');
+      await fill('#manager-value', 'Shared');
+      await click('#manager-save');
+      await until(() => evaluate(() => document.querySelector('#args-msg').value === 'other_message'), 'second binding');
+      await saveAndWait();
+      assert.deepEqual((await readYaml(playFile))[0].vars_files, ['../vars/settings.yml']);
+      console.log('Passed play, task, host, group and file variable creation, draft isolation, duplicate checks, data-tab editing and task binding.');
+    }
+    await checkManagedVariables();
+
+    await fs.writeFile(path.join(project,'shared-review.yml'),'- hosts: localhost\n  tasks:\n    - import_tasks: tasks/review.yml\n');
+    await fs.mkdir(path.join(project,'tasks'),{recursive:true});
+    await fs.writeFile(path.join(project,'tasks','review.yml'),'- name: Review navigation fixture\n  debug: {msg: ok}\n');
+    await click('#work-open');
+    await visible('#work-source');
+    await fill('#workbench input[type=search]','Review navigation fixture');
+    await click('#workbench .work-list .work-result');
+    await until(()=>evaluate(()=>document.querySelector('.work-path')?.textContent==='tasks/review.yml'),'shared task source');
+    await until(()=>evaluate(()=>[...document.querySelectorAll('.work-links button')].some(b=>b.textContent.includes('shared-review.yml'))),'incoming playbook link');
+    const editedSource='# keep this comment\n- name: Review navigation fixture\n  debug: {msg: updated}\n';
+    await fill('#work-source',editedSource);
+    await evaluate(()=>workbench.navigate('shared-review.yml'));
+    await evaluate(()=>workbench.navigate('tasks/review.yml'));
+    assert.equal(await evaluate(()=>document.querySelector('#work-source').value),editedSource);
+    await click('#work-review');
+    await visible('.work-output');
+    await evaluate(()=>[...document.querySelectorAll('#work-body button')].find(b=>b.textContent==='Save reviewed files').click());
+    await until(async()=> (await fs.readFile(path.join(project,'tasks','review.yml'),'utf8'))===editedSource,'saved reviewed source draft');
+    await visible('#work-source');
+    await evaluate(()=>workbench.navigate('tasks/review.yml'));
+    const external='# Colleague edit\n'+editedSource,draft=editedSource+'# My draft\n';
+    await fill('#work-source',draft);
+    await fs.writeFile(path.join(project,'tasks/review.yml'),external);
+    await evaluate(()=>[...document.querySelectorAll('#work-body button')].find(b=>b.textContent==='Compare with disk').onclick());
+    await visible('[aria-label="Reconciled source"]');
+    assert.match(await evaluate(()=>document.querySelector('#work-body').textContent),/Colleague edit/);
+    const resolved=external+'# My draft\n';
+    await fill('[aria-label="Reconciled source"]',resolved);
+    await evaluate(()=>[...document.querySelectorAll('#work-body button')].find(b=>b.textContent==='Use reconciled draft').onclick());
+    await evaluate(()=>[...document.querySelectorAll('#work-body button')].find(b=>b.textContent==='Save reviewed files').onclick());
+    assert.equal(await fs.readFile(path.join(project,'tasks/review.yml'),'utf8'),resolved);
+    await click('#work-close');
+    console.log('Passed shared task navigation, draft retention, external edit reconciliation and reviewed source save.');
+
+    async function checkSharedTaskCanvas(){
+      const sharedFile='tasks/shared-canvas.yml',first='canvas-blue.yml',second='canvas-green.yml';
+      const source='---\n# First task heading\n- name: First shared task\n  ansible.builtin.debug: {msg: first}  # first inline\n# Second task heading\n- name: Second shared task\n  ansible.builtin.debug: {msg: second}  # second inline\n';
+      const entry='- hosts: all\n  gather_facts: false\n  tasks:\n    - name: Call shared tasks\n      ansible.builtin.import_tasks: '+sharedFile+'\n';
+      await fs.mkdir(path.join(project,'tasks'),{recursive:true});
+      await fs.writeFile(path.join(project,sharedFile),source);
+      for(const name of [first,second])await fs.writeFile(path.join(project,name),entry);
+      async function from(name){
+        await evaluate(n=>openFile(n),name);
+        await until(()=>evaluate(()=>[...document.querySelectorAll('#settings button')].some(b=>b.textContent==='Open task canvas')),'include canvas action');
+        await evaluate(()=>[...document.querySelectorAll('#settings button')].find(b=>b.textContent==='Open task canvas').onclick());
+        await until(()=>evaluate(n=>path===n&&!busy,sharedFile),'shared task canvas');
+      }
+      await from(first);
+      assert.equal(await evaluate(()=>document.querySelector('#play-settings').hidden),true);
+      assert.equal(await evaluate(()=>document.querySelector('#play').hidden),true);
+      await click('#steps .step:nth-child(2)');
+      await click('#steps .step + .step [data-action="up"]');
+      await click('#insert');await fill('#insert-search','ansible.builtin.ping');
+      await click('#insert-list [data-insert-module="ansible.builtin.ping"]');await visible('#task-name');
+      await fill('#task-name','Ping from shared task file');
+      await click('#preview');await visible('#yaml-dialog[open]');
+      const preview=await evaluate(()=>document.querySelector('#yaml').textContent);
+      assert.deepEqual(parseYaml(preview).map(t=>t.name),['Second shared task','First shared task','Ping from shared task file']);
+      assert(preview.indexOf('# Second task heading')<preview.indexOf('name: Second shared task'));
+      assert(preview.indexOf('name: Second shared task')<preview.indexOf('# First task heading'));
+      assert.equal(await fs.readFile(path.join(project,sharedFile),'utf8'),source);
+      await click('#close-preview');
+      await from(second);
+      assert.deepEqual(await evaluate(()=>tasks().map(t=>t.name)),['Second shared task','First shared task','Ping from shared task file']);
+      await evaluate(()=>workbench.openTab('Run'));await visible('[aria-label="Saved entry playbook"]');
+      assert.equal(await evaluate(()=>document.querySelector('[aria-label="Saved entry playbook"]').value),second);
+      assert(!(await evaluate(()=>[...document.querySelector('[aria-label="Saved entry playbook"]').options].map(o=>o.value))).includes(sharedFile));
+      await click('#work-close');
+      await click('#canvas-callers');await visible('#work-source');
+      assert(await evaluate(n=>[...document.querySelectorAll('.work-links button')].some(b=>b.textContent.includes(n)),first));
+      assert(await evaluate(n=>[...document.querySelectorAll('.work-links button')].some(b=>b.textContent.includes(n)),second));
+      await click('#work-review');await visible('.work-output');
+      assert.deepEqual(await evaluate(()=>[...document.querySelectorAll('#work-body .work-check input')].map(e=>e.value)),[sharedFile]);
+      await evaluate(()=>[...document.querySelectorAll('#work-body button')].find(b=>b.textContent==='Save reviewed files').onclick());
+      assert.equal(await fs.readFile(path.join(project,sharedFile),'utf8'),preview);
+      for(const name of [first,second])assert.equal(await fs.readFile(path.join(project,name),'utf8'),entry);
+      await click('#work-close');
+      await from(first);
+      assert.equal(await evaluate(()=>dirty),false);
+      assert.deepEqual(await evaluate(()=>tasks().map(t=>t.name)),['Second shared task','First shared task','Ping from shared task file']);
+      console.log('Passed ordinary shared task canvas from two callers, comment-aware reorder, module insert, one-file preview and save.');
+    }
+    await checkSharedTaskCanvas();
+
+    async function checkDeveloperWorkbench(){
+      const previous=await evaluate(()=>path);
+      const book='authoring-fixture.yml',dest='tasks/browser-shared.yml';
+      await fs.writeFile(path.join(project,book),'- hosts: all\n  gather_facts: false\n  tasks:\n    # extracted comment\n    - name: Read browser variable\n      debug: {msg: "{{ browser_workbench_port }}"}\n    - name: Report task\n      debug: {msg: done}\n');
+      await fs.writeFile(path.join(project,'second-entry.yml'),'- hosts: all\n  tasks: []\n');
+      await fs.writeFile(path.join(project,'problem-fixture.yml'),'- hosts: all\n  tasks:\n    - import_tasks: tasks/browser-missing.yml\n');
+      await fs.writeFile(path.join(project,'inventories/workbench.yml'),'all:\n  hosts:\n    ui_test_node: {browser_workbench_port: 8080}\n');
+      await fs.writeFile(path.join(project,'host_vars/ui_test_node.yml'),'note: fixture\n');
+      async function tab(name){await evaluate(n=>workbench.openTab(n),name);}
+      async function press(label){
+        await evaluate(async name=>{
+          const button=[...document.querySelectorAll('#work-body button')].find(b=>b.textContent===name && !b.disabled);
+          if(!button) throw Error('Missing enabled control '+name);
+          await button.onclick();
+        },label);
+      }
+      const body=()=>evaluate(()=>document.querySelector('#work-body').textContent);
+      const field=label=>'#work-body [aria-label="'+label+'"]';
+      await evaluate(n=>openFile(n),book);
+      await tab('Problems');
+      assert.match(await body(),/browser-missing/);
+      const offlineTask='tasks/offline-diagnostics.yml',offlineBook='offline-caller-a.yml',otherBook='offline-caller-b.yml';
+      const offlineSource='- debug:\n    msg: "{{ servcie_port }}"\n  notify: Missing offline handler\n';
+      const caller='- hosts: all\n  vars: {service_port: 443}\n  tasks:\n    - import_tasks: '+offlineTask+'\n';
+      await fs.mkdir(path.join(project,'tasks'),{recursive:true});
+      await fs.writeFile(path.join(project,offlineTask),offlineSource);
+      for(const name of [offlineBook,otherBook]) await fs.writeFile(path.join(project,name),caller);
+      await tab('Problems');
+      const issues=()=>evaluate(name=>workbench.index.problems.filter(p=>p.path===name),offlineTask);
+      assert.deepEqual((await issues()).map(p=>[p.line,p.callers.length]),[[2,2],[3,2]]);
+      async function followCaller(prefix,expected,line){
+        await evaluate(async ({prefix,expected})=>{
+          const issue=[...document.querySelectorAll('#work-body .work-result')].find(b=>b.textContent.includes('No reachable definition · servcie_port'));
+          const callers=issue.nextElementSibling;callers.open=true;
+          const link=[...callers.querySelectorAll('button')].find(b=>b.textContent.startsWith(prefix)&&b.textContent.includes(expected));
+          if(!link)throw Error('Missing caller location '+prefix);await link.onclick();
+        },{prefix,expected});
+        assert.equal(await evaluate(()=>workbench.sourcePath),expected);
+        assert.equal(await evaluate(()=>document.querySelector('#work-position').textContent),'Line '+line);
+        await tab('Problems');
+      }
+      await followCaller('Possible definition · service_port',otherBook,2);
+      await followCaller('Include at '+otherBook,otherBook,4);
+      await evaluate(()=>[...document.querySelectorAll('#work-body .work-result')].find(b=>b.textContent.includes('No reachable definition · servcie_port')).onclick());
+      assert.equal(await evaluate(()=>document.querySelector('#work-position').textContent),'Line 2');
+      await evaluate(n=>workbench.navigate(n),offlineBook);
+      await fill('#work-source',caller.replace('service_port:','servcie_port:'));
+      await tab('Problems');
+      assert.deepEqual((await issues())[0].callers.map(c=>c.path),[otherBook]);
+      await fill(field('Variables supplied at launch'),'servcie_port');
+      await press('Apply launch variable names');
+      assert.deepEqual((await issues()).map(p=>p.kind),['handler']);
+      assert.equal(await evaluate(()=>workbench.index.runtimeInputs.find(p=>p.name==='servcie_port').callers[0].path),otherBook);
+      await evaluate(()=>{const e=document.querySelector('[aria-label="Variables supplied at launch"]');e.value='';});
+      await press('Apply launch variable names');
+      assert.deepEqual((await issues()).map(p=>p.line),[2,3]);
+      await evaluate(n=>sourceDrafts.discard(n),offlineBook);
+      assert.equal(await fs.readFile(path.join(project,offlineBook),'utf8'),caller);
+      await tab('Variables');
+      await fill('#work-body input[type=search]','browser_workbench_port');
+      await click('#work-body .work-list button');
+      await press('Find uses');
+      assert.match(await body(),/authoring-fixture\.yml/);
+      await tab('Effective value');
+      await choose(field('Inventory'),'inventories/workbench.yml');
+      await visible(field('Variable'));
+      await choose(field('Playbook'),book);
+      await visible(field('Variable'));
+      await fill(field('Variable'),'browser_workbench_port');
+      await press('Explain value');
+      assert.match(await body(),/8080/);
+      await choose(field('Launch inputs'),'unknown');await press('Explain value');
+      assert.match(await body(),/Final launch inputs are unavailable/);
+
+      await tab('Refactor');
+      await choose(field('Last task'),'1');
+      await fill(field('New project path or role name'),dest);
+      await choose(field('Also include in'),'second-entry.yml');
+      await press('Preview extraction');
+      assert.match(await body(),/Review source changes/);
+      const grouped=await evaluate(()=>{
+        const first=document.querySelector('#work-body input[type=checkbox]');
+        first.click();
+        return [...document.querySelectorAll('#work-body input[type=checkbox]')].every(c=>!c.checked);
+      });
+      assert.equal(grouped,true,'caller edits and extracted file form one save selection');
+      await evaluate(()=>document.querySelector('#work-body input[type=checkbox]').click());
+      await until(()=>evaluate(()=>[...document.querySelectorAll('#work-body button')].some(b=>b.textContent==='Save reviewed files' && !b.disabled)), 'updated bundle preview');
+      await press('Save reviewed files');
+      assert.match(await fs.readFile(path.join(project,dest),'utf8'),/# extracted comment/);
+      assert.match(await fs.readFile(path.join(project,'second-entry.yml'),'utf8'),/browser-shared/);
+
+      await tab('Refactor');
+      await choose(field('Source inventory'),'inventories/workbench.yml');
+      await visible(field('Current target'));
+      await fill(field('New target name'),'ui_test_node_new');
+      await press('Preview inventory rename');
+      assert.match(await body(),/host_vars\/ui_test_node_new.yml/);
+      await press('Apply reviewed inventory rename');
+      assert.equal(existsSync(path.join(project,'host_vars/ui_test_node.yml')),false);
+      assert.equal(existsSync(path.join(project,'host_vars/ui_test_node_new.yml')),true);
+
+      await tab('Tests');
+      await fill(field('Case name'),'browser-case');
+      await choose(field('Playbook under test'),book);
+      await fill(field('Expected assertion'),'inventory_hostname is defined');
+      await press('Preview case files');
+      assert.match(await body(),/python3 tests\/studio\/browser-case\/callback_plugins\/studio_coverage\.py/);
+      await press('Save reviewed case');
+      assert.match(await body(),/browser-case/);
+      assert.equal(existsSync(path.join(project,'tests/studio/browser-case/verify.yml')),true);
+      assert.equal(existsSync(path.join(project,'tests/studio/browser-case/callback_plugins/studio_coverage.py')),true);
+      await tab('Run');assert.match(await body(),/Host limit/);
+      await tab('Git');assert.match(await body(),/Clone a repository/);
+
+      const service=require('node:http').createServer((req,res)=>{
+        const pathname=new URL(req.url,'http://localhost').pathname;
+        const routes={
+          '/api/v2/job_templates/':{results:[]},
+          '/api/v2/workflow_jobs/':{results:[{id:7,name:'Browser workflow',status:'failed'}]},
+          '/api/v2/workflow_jobs/7/':{id:7,name:'Browser workflow',status:'failed',inventory:3},
+          '/api/v2/workflow_jobs/7/workflow_nodes/':{results:[{id:1,job:8,summary_fields:{unified_job_template:{name:'Example template'},job:{type:'job',status:'failed'}}},{id:2,do_not_run:true}]},
+          '/api/v2/jobs/8/':{id:8,name:'Child fixture',status:'failed',inventory:3,scm_revision:'reviewed-child-sha'},
+          '/api/v2/jobs/8/job_events/':{results:[]},
+          '/api/v2/inventories/3/':{id:3,name:'Fixture inventory',total_hosts:1,total_groups:1},
+          '/api/v4/projects/team%2Fstudio/merge_requests':[{iid:1,title:'Browser merge request'}],
+          '/repos/team/studio/pulls':[{number:2,title:'Browser pull request'}]
+        };
+        res.writeHead(routes[pathname]?200:404,{'Content-Type':'application/json'});res.end(JSON.stringify(routes[pathname] || {}));
+      });
+      await new Promise(resolve=>service.listen(0,'127.0.0.1',resolve));
+      try {
+        for(const provider of ['AWX','GitLab','GitHub']){
+          await tab(provider);
+          await fill(field('Service URL'),'http://127.0.0.1:'+service.address().port);
+          await fill(field('Access token'),'fixture');
+          await press('Connect');
+          if(provider==='AWX'){
+            await press('Workflow runs');await fill(field('Workflow run ID'),'7');await press('Open workflow run');
+            assert.match(await body(),/skipped/);await press('Open child job #8');
+            assert.match(await body(),/reviewed-child-sha/);await press('Inventory #3');
+            assert.match(await body(),/Fixture inventory/);
+          }else{
+            await fill(field('Repository namespace/project'),'team/studio');await press('Open repository');
+            assert.match(await body(),provider==='GitLab'?/Browser merge request/:/Browser pull request/);
+          }
+        }
+      }finally{await new Promise(resolve=>service.close(resolve));}
+      await click('#work-close');await evaluate(n=>openFile(n),previous);
+      console.log('Passed project diagnostics, variables, effective values, atomic task extraction, inventory moves, regression CI cases, Git and provider navigation.');
+    }
+    await checkDeveloperWorkbench();
+
+    async function checkMultiEditorDrafts() {
+      const first='z-draft-one.yml', second='z-draft-two.yml', variables='vars/release.yml', template='draft-display.j2';
+      const previous=await evaluate(()=>path);
+      const play='- hosts: localhost\n  gather_facts: false\n  tasks:\n    - name: Saved task\n      ansible.builtin.debug: {msg: saved}\n';
+      const original={[first]:play,[second]:play,[variables]:'rollout_label: stable\n',[template]:'saved template\n'};
+      const read=name=>fs.readFile(path.join(project,name),'utf8');
+      for(const [name,text] of Object.entries(original)) await fs.writeFile(path.join(project,name),text);
+      await evaluate(()=>{window.beforeReload=true;});
+      await cdp('Page.reload');
+      await until(()=>evaluate(n=>!window.beforeReload && [...(document.querySelector('#file')?.options || [])].some(o=>o.value===n),second),'draft fixture discovery');
+      async function editCanvas(name,title){
+        await choose('#file',name);
+        await until(()=>evaluate(n=>path===n && !busy && document.querySelector('#task-name')?.value==='Saved task',name),'open '+name);
+        await fill('#task-name',title);
+      }
+      async function press(label){
+        await until(()=>evaluate(t=>{
+          const button=[...document.querySelectorAll('#work-body button')].find(x=>x.textContent===t && !x.disabled);
+          if(!button) return false;
+          button.click();return true;
+        },label),label);
+      }
+      async function review(){
+        await visible('#work-review:not(:disabled)');await click('#work-review');await visible('#work-body .work-output');
+        return evaluate(()=>[...document.querySelectorAll('#work-body .work-check input')].map(e=>e.value).sort());
+      }
+      async function rename(){
+        await click('[data-record="rollout_label"]');await click('#rename-record');await fill('#record-name','release_label');
+        await click('#record-apply');await visible('#rename-all:not(:disabled)');
+        await until(()=>evaluate(n=>document.querySelector('#rename-results').innerText.includes(n),template),'draft-only reference');
+        const row=await evaluate(n=>{
+          const heading=[...document.querySelectorAll('#rename-results .rename-file')].find(e=>e.textContent.includes(n));
+          return [heading.textContent,heading.nextElementSibling.textContent];
+        },template);
+        assert.match(row[0],/Unsaved edits/);assert.match(row[1],/Line 4/);
+      }
+      await editCanvas(first,'Edited {{ rollout_label }}');await editCanvas(second,'Second canvas edit');
+      await click('#work-open');assert.deepEqual(await review(),[first,second]);
+      await press('Back to files');await visible('#work-source');await click('#work-close');
+      await click('#nav-variables');await choose('#data-file',variables);
+      await click('[data-record="rollout_label"]');await fill('#root-value','ready');
+      await click('#work-open');await evaluate(n=>workbench.navigate(n),template);
+      await fill('#work-source','saved template\n# my edit\n\n{{ rollout_label }}\n');
+      const searchBox='#workbench .work-sidebar input[type=search]';
+      for(const [needle,expected] of [['Second canvas edit',second],['rollout_label: ready',variables]]){
+        await fill(searchBox,needle);
+        const result='[data-source-hit="'+expected+'"]';
+        await visible(result);await click(result);
+        await visible('[aria-label="Source for '+expected+'"]');
+        assert.equal(await evaluate(()=>{const f=document.querySelector('#work-source');return f.value.slice(f.selectionStart,f.selectionEnd);}),needle);
+      }
+      await evaluate(selector=>{const f=document.querySelector(selector);f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));},searchBox);
+      assert.deepEqual(await review(),Object.keys(original).sort());
+      await press('Back to files');await visible('#work-source');await click('#work-close');
+      await rename();await click('#rename-cancel');await visible('#record-dialog[open]');await click('#record-dialog [data-close]');
+      for(const [name,text] of Object.entries(original)) assert.equal(await read(name),text);
+      await click('#work-open');await review();
+      await evaluate(n=>{for(const e of document.querySelectorAll('#work-body .work-check input')) if(e.value!==n) e.click();},second);
+      await until(()=>evaluate(n=>document.querySelectorAll('#work-body .work-output').length===1 &&
+        document.querySelector('#work-body h3')?.textContent===n,second),'selected playbook diff');
+      await press('Save reviewed files');await visible('#work-source');
+      assert.match(await read(second),/Second canvas edit/);
+      for(const name of [first,variables,template]) assert.equal(await read(name),original[name]);
+      assert.deepEqual((await evaluate(()=>pendingFiles())).sort(),[first,variables,template].sort());
+      await click('#work-close');await rename();await click('#rename-all');
+      await until(()=>evaluate(()=>!document.querySelector('#rename-dialog').open && !document.querySelector('#record-dialog').open && !busy),'completed rename');
+      assert.match(await read(first),/Edited \{\{ release_label \}\}/);
+      assert.match(await read(template),/\{\{ release_label \}\}/);
+      assert.deepEqual(parseYaml(await read(variables)),{release_label:'ready'});
+      assert.deepEqual(await evaluate(()=>pendingFiles()),[]);
+      await click('#nav-playbooks');await evaluate(n=>openFile(n),previous);
+      console.log('Passed multi-editor save selection, review cancellation, and rename using a draft-only reference.');
+    }
+    await checkMultiEditorDrafts();
 
     async function checkProjectFolders() {
       const secondName = 'Second project';
@@ -1375,6 +1854,34 @@ async function run() {
       console.log('Passed invalid paths, parent and child navigation, cancel, discard, project switch and reload.');
     }
     await checkProjectFolders();
+    async function checkEmptyProjectVariables() {
+      const empty = path.join(folder, 'Empty project');
+      await fs.mkdir(empty);
+      await click('#open-project');
+      await fill('#project-path', empty);
+      await click('#folder-go');
+      await until(() => evaluate(location => document.querySelector('#project-path').value === location &&
+        !document.querySelector('#folder-open').disabled && !document.querySelector('#folder-browser').inert, empty),
+        'empty project directory');
+      await click('#folder-open');
+      await until(() => evaluate(() => document.querySelector('#project-label')?.textContent.trim() === 'Empty project'),
+        'empty project loaded');
+      await click('#manage-variables');
+      await click('#var-new');
+      await fill('#manager-name', 'supported_sites');
+      await choose('#manager-scope:not(:disabled)', 'file');
+      const location = 'group_vars/all/vars.yml';
+      await fill('#manager-path', location);
+      await choose('#manager-type', 'list');
+      await fill('#manager-value', '["East","West"]');
+      await click('#manager-save');
+      const variableFile = path.join(empty, location);
+      await until(() => existsSync(variableFile), 'first variable file saved in empty project');
+      assert.deepEqual(parseYaml(await fs.readFile(variableFile, 'utf8')), { supported_sites: ['East', 'West'] });
+      assert.deepEqual(await fs.readdir(empty), ['group_vars'], 'A variable definition does not create an inventory or playbook');
+      console.log('Passed first variable creation in a project without inventory or playbooks.');
+    }
+    await checkEmptyProjectVariables();
     assert.deepEqual(exceptions, []);
   } catch (error) {
     if (evaluate && socket?.readyState === WebSocket.OPEN) {

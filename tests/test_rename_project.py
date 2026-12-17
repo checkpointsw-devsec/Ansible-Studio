@@ -4,7 +4,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from server import Studio
+from studio.server import Studio
+from studio.project.source_workspace import source_revision
 
 
 class RenameTest(unittest.TestCase):
@@ -83,6 +84,24 @@ class RenameTest(unittest.TestCase):
         self.assertIn('var: gateways', included.read_text())
         self.assertIn('var: routers', other.read_text())
 
+    def test_task_canvas_renames_local_binding_from_an_adopted_source_draft(self):
+        name = "tasks/shared.yml"
+        before = "- name: Report\n  vars: {place: east}\n  debug: {var: place}\n"
+        source = self.put(name, before)
+        self.put("a.yml", "- hosts: all\n  tasks:\n    - import_tasks: tasks/shared.yml\n")
+        draft = before.replace("name: Report", "name: Report from draft")
+        model = self.studio.docs.open(name, task_list=True, draft=draft)
+        model["plays"][0]["tasks"][0]["extras"]["vars"] = {"region":"east"}
+        book = dict(path=name, text=draft, original=before, plays=model["plays"], originalCompanions={}, dirty=True)
+        request = dict(scope="task", source=name, play=None, task=0, book=book,
+                       changes=[dict(old=["place"], new=["region"])])
+        result = self.preview(request)
+        self.assertEqual(result["count"], 1, result)
+        self.apply(request, result)
+        self.assertIn("name: Report from draft", source.read_text())
+        self.assertIn("var: region", source.read_text())
+        self.assertNotIn("place", source.read_text())
+
     def test_group_item_does_not_follow_unrelated_global_rename(self):
         self.put("vars/common.yml", "site: home\n")
         self.put("site.yml", "- hosts: all\n  tasks:\n  - include_tasks: tasks/run.yml\n    loop: [a, b]\n    loop_control: {loop_var: site}\n")
@@ -140,6 +159,73 @@ class RenameTest(unittest.TestCase):
         self.apply(request,preview)
         self.assertIn('gateways[0]', (self.root/'site.yml').read_text())
         self.assertEqual(untouched.read_text(),'other: first\n')
+
+    def test_rename_uses_all_canvas_data_and_template_drafts(self):
+        self.put("vars/common.yml", "routers: [blue]\n")
+        original = "- hosts: all\n  tasks:\n    - debug: {msg: saved}\n"
+        for name in ("first.yml", "second.yml"):
+            self.put(name, original)
+        self.put("templates/display.j2", "saved\n")
+        self.put("vars/form.yml", "display: saved\n")
+        self.put("vars/keep.yml", "untouched: saved\n")
+        request = self.proposed("routers", "gateways")
+        edits = {"first.yml": original.replace("msg: saved", 'msg: "{{ routers }}"'),
+                 "second.yml": original.replace("msg: saved", "var: routers"),
+                 "vars/form.yml": "display: '{{ routers }}'\n",
+                 "templates/display.j2": "saved\n# draft\n{{ routers[0] }}\n",
+                 "vars/keep.yml": "untouched: pending\n", "templates/new.j2": "{{ routers }}\n"}
+        originals = {name: ((self.root / name).read_text() if (self.root / name).exists() else None) for name in edits}
+        request["workspace"] = dict(changes=edits, revisions={n: source_revision(t) for n, t in originals.items()})
+        report = self.preview(request)
+        self.assertEqual(report["count"], 5)
+        self.assertEqual(set(report["drafts"]), set(edits) - {"vars/keep.yml"})
+        self.assertEqual(set(report["pending"]), set(edits))
+        self.assertEqual(next(r["line"] for r in report["references"] if r["path"] == "templates/display.j2"), 3)
+        self.apply(request, report)
+        self.assertEqual((self.root / "templates/display.j2").read_text(), "saved\n# draft\n{{ gateways[0] }}\n")
+        self.assertEqual((self.root / "templates/new.j2").read_text(), "{{ gateways }}\n")
+        self.assertIn("{{ gateways }}", (self.root / "vars/form.yml").read_text())
+        self.assertEqual((self.root / "vars/keep.yml").read_text(), "untouched: saved\n")
+
+    def test_draft_changed_after_review_and_external_edit_abort_the_batch(self):
+        self.put("vars/common.yml", "routers: []\n")
+        template = self.put("example.j2", "base\n")
+        request = self.proposed("routers", "gateways")
+        workspace = {"changes": {"example.j2": "{{ routers }}\n"}, "revisions": {"example.j2": source_revision("base\n")}}
+        request["workspace"] = workspace
+        report = self.preview(request)
+        workspace["changes"]["example.j2"] += "{{ routers }}\n"
+        with self.assertRaisesRegex(FileExistsError, "changed"):
+            self.apply(request, report)
+        template.write_text("external\n")
+        with self.assertRaisesRegex(FileExistsError, "changed on disk"):
+            self.preview(request)
+        self.assertEqual((self.root / "vars/common.yml").read_text(), "routers: []\n")
+
+    def test_rename_preserves_linked_draft_groups_and_checks_invalid_forms(self):
+        self.put("vars/common.yml", "routers: []\n")
+        request = self.proposed("routers", "gateways")
+        request["workspace"] = dict(changes={"tasks/extracted.yml": "- debug: {var: routers}\n",
+                                            "site.yml": "- hosts: all\n  tasks:\n    - import_tasks: tasks/extracted.yml\n",
+                                            "vars/separate.yml": "value: pending\n"},
+                                   revisions={"tasks/extracted.yml": None, "site.yml": None, "vars/separate.yml": None},
+                                   groups=[["site.yml", "tasks/extracted.yml"]],
+                                   invalidForms={"vars/separate.yml": "Unrelated form."})
+        result = self.preview(request)
+        self.assertEqual(set(result["writes"]), {"site.yml", "tasks/extracted.yml", "vars/common.yml"})
+        request["workspace"]["invalidForms"]["site.yml"] = "Missing task argument"
+        with self.assertRaisesRegex(ValueError, "Missing task argument"):
+            self.apply(request, result)
+        self.assertFalse((self.root / "site.yml").exists())
+
+    def test_rename_and_independent_raw_edit_on_the_same_definition_need_reconciliation(self):
+        self.put("vars/common.yml", "routers: []\n")
+        request = self.proposed("routers", "gateways")
+        request["workspace"] = dict(changes={"vars/common.yml": "# my edit\nrouters: []\n"},
+                                    revisions={"vars/common.yml": source_revision("routers: []\n")},
+                                    rawBases={"vars/common.yml": source_revision("routers: []\n")})
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            self.preview(request)
 
     def test_nested_alias_and_inventory_rename(self):
         self.put('vars/common.yml','resource_name_map:\n  main: green\n')

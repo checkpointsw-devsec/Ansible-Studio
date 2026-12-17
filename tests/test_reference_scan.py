@@ -3,7 +3,7 @@ import json
 import unittest
 
 import yaml
-from reference_scan import scan
+from studio.analysis.reference_scan import scan
 
 
 class SourceReferences(unittest.TestCase):

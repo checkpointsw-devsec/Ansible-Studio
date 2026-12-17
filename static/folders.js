@@ -70,8 +70,7 @@ const projectPicker=(()=>{
   function review() {
     if(!directory || input.value.trim()!==directory.path) return go(input.value,true);
     if(directory.current) {dialog.close();return;}
-    const names=projectUI.unsavedFiles();
-    if (dirty) names.unshift(path);
+    const names=pendingFiles();
     if(!names.length) return activate();
     $('#folder-drafts').replaceChildren(...names.map(name=>el('li','',name)));
     $('#folder-destination').textContent='Selected folder · '+directory.path;
@@ -85,6 +84,7 @@ const projectPicker=(()=>{
     button.textContent='Opening…';
     try {
       const next=await api('open-folder',{path:directory.path});
+      await draftRecovery.leave();
       leaving=true;
       location.replace(next.id?'/?project='+encodeURIComponent(next.id):'/');
     } catch(err) {
@@ -138,6 +138,6 @@ const projectPicker=(()=>{
   dialog.onclose=()=>{request++;loading(false);};
   open.onclick=review;
   discard.onclick=activate;
-  return {init,leaving:()=>leaving};
+  return {init,choosePath:async name=>{show();await go(name,true);},leaving:()=>leaving};
 })();
 

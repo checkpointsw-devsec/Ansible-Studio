@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from server import ProjectSessions
+from studio.server import ProjectSessions
 
 
 class FolderSelectionTests(unittest.TestCase):
@@ -24,6 +24,17 @@ class FolderSelectionTests(unittest.TestCase):
             (project / "play.yml").write_text(
                 "- name: " + project.name + "\n  hosts: all\n  tasks: []\n", encoding="utf-8")
         self.sessions = ProjectSessions(self.first)
+
+    @unittest.skipUnless(os.name == "nt", "Windows native folder picker")
+    def test_browse_launches_the_bundled_picker(self):
+        (self.root / "tkinter.py").write_text(
+            "from unittest.mock import Mock\nTk = Mock\nfiledialog = Mock()\n"
+            f"filedialog.askdirectory.return_value = {str(self.second)!r}\n",
+            encoding="utf-8",
+        )
+        with patch.dict(os.environ, PYTHONPATH=str(self.root)):
+            selected = self.sessions.handle("", "browse", {"kind": "project"})
+        self.assertEqual(selected, {"path": str(self.second)})
 
     def test_folder_navigation_lists_only_directories(self):
         (self.root / ".internal").mkdir()

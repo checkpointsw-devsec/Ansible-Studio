@@ -24,4 +24,3 @@
 #rename-effect small { color:#5b6d84; font-size:12px; display:block; margin-top:4px; }
 #rename-dialog .actions { margin-top:16px; flex-wrap:wrap; }
 @media(max-height:520px) { #rename-dialog[open] { display:block; } }
-@media(max-width:550px) { #rename-dialog { padding:14px; } #rename-dialog .actions { gap:5px; } #rename-dialog .actions button { padding:8px; font-size:12px; } }

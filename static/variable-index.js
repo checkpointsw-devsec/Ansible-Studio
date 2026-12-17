@@ -17,19 +17,27 @@ const buildVariableIndex = (() => {
   };
   const PROTECTED = /(?:^|[^a-z0-9])(?:vault|pass(?:word|wd|phrase|code)?|credentials?|tokens?|secrets?|(?:api|private|access|secret|signing)[_-]?key)(?:$|[^a-z0-9])/i;
   const unsafeKey = key => ['__proto__','prototype','constructor'].includes(key);
-  function sensitive(name,value) {
+  const CREDENTIAL_LITERAL=/-----BEGIN [^\n]*PRIVATE KEY|:\/\/[^/\s@]+:[^/\s@]+@/;
+  function protectedName(name,value) {
     const key=String(name).replace(/([a-z])([A-Z])/g,'$1_$2');
     if (typeof value === 'boolean' && /(?:^|_)(?:use|enable)_/i.test(key)) return false;
-    if (PROTECTED.test(key)) return true;
-    if (typeof value==='string' && /\{[{%#]/.test(value) && PROTECTED.test(value)) return true;
-    return typeof value==='string' && /-----BEGIN [^\n]*PRIVATE KEY|:\/\/[^/\s@]+:[^/\s@]+@/.test(value);
+    return PROTECTED.test(key);
   }
-  // Editing a collection must never replace a protected child with its masked preview.
-  function canEditValue(name,value) {
+  function sensitive(name,value) {
+    if (protectedName(name,value)) return true;
+    if (typeof value==='string' && /\{[{%#]/.test(value) && PROTECTED.test(value)) return true;
+    return typeof value==='string' && CREDENTIAL_LITERAL.test(value);
+  }
+  function validVariableValue(name,value,creating) {
     const seen=new Set();
     let remaining=MAX_VISITS;
     function valid(key,v,depth) {
-      if (--remaining<0 || depth>64 || unsafeKey(key) || v===HIDDEN || sensitive(key,v)) return false;
+      if (--remaining<0 || depth>64 || unsafeKey(key) || v===HIDDEN) return false;
+      if(creating) {
+        if(typeof v==='string' && CREDENTIAL_LITERAL.test(v)) return false;
+        if(protectedName(key,v) && v!==null && v!=='' &&
+          !(typeof v==='string' && /^\s*\{\{\s*[a-zA-Z_(](?:(?!\{\{|\}\})[\s\S])*\}\}\s*$/.test(v))) return false;
+      } else if(sensitive(key,v)) return false;
       if (!object(v)) return v===null || typeof v==='string' || typeof v==='boolean' || Number.isFinite(v);
       if (seen.has(v)) return false;
       seen.add(v);
@@ -39,6 +47,9 @@ const buildVariableIndex = (() => {
     }
     return valid(name,value,0);
   }
+  // An existing protected value may be a masked preview. Only creation can use
+  // an explicit credential reference without reading the original definition.
+  const canEditValue=(name,value)=>validVariableValue(name,value,false);
   function field(key) {
     return IDENTIFIER.test(key) && !METHODS.has(key) && !key.startsWith('__')
       ? '.'+key : "['"+key.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"']";
@@ -165,16 +176,22 @@ const buildVariableIndex = (() => {
     if (!address) return;
     return {record:address.record,keys:[...address.keys,Array.isArray(data)?Number(key):key]};
   }
-  function editTarget({record,keys},value) {
+  function editTarget({record,keys},value,management) {
     const base=record.inline?[record.name]:record.edit_path;
     if (!Array.isArray(base) || !base.length) return;
     const path=[...base,...keys];
     if (path.some(unsafeKey) || !canEditValue(path.at(-1),value)) return;
-    if (record.inline) return {kind:record.scope,path,value};
-    return {kind:'file',path,value,revision:record.revision ?? null};
+    if (record.inline) {
+      const target={kind:record.scope,path,value};
+      if(record.inlineOwner) target.owner=record.inlineOwner;
+      return target;
+    }
+    const target={kind:'file',path,value,revision:record.revision ?? null};
+    if(management) target.rootIndex=base.length-1;
+    return target;
   }
 
-  function buildVariableIndex({records=[],path='Playbook',play={},selected=0}={}) {
+  function buildVariableIndex({records=[],path='Playbook',play={},selected=0,management=false,onLimit}={}) {
     const rows=[], roots=new Map();
     const definitions=[...playRecords(play,path,selected),...records];
     for(const rec of definitions) {
@@ -187,7 +204,7 @@ const buildVariableIndex = (() => {
       const seen=new Set(), links=[];
       let ambiguous=false, sorted=false, address;
       function follow(input) {
-        const ref=simplePath(input,allowSort);
+        const ref=!management && simplePath(input,allowSort);
         if (!ref || seen.has(ref.root) || seen.size>=MAX_DEPTH) return input;
         const choices=roots.get(ref.root);
         if(!choices?.length) return input;
@@ -214,22 +231,35 @@ const buildVariableIndex = (() => {
       const result=follow(value);
       return {value:result,links,ambiguous,sorted,address};
     }
-    let visits=0;
+    let visits=0, truncated=false;
+    const deferredChildren=[];
+    function full() {
+      if(visits<MAX_VISITS && rows.length<MAX_ROWS) return false;
+      truncated=true;
+      return true;
+    }
     function walk(name,value,hidden,visit,address,depth=0,parents=new Set()) {
-      if (depth>MAX_DEPTH || ++visits>MAX_VISITS || name.length>1024 || rows.length>=MAX_ROWS) return;
+      if(full()) return;
+      visits++;
+      if(depth>MAX_DEPTH || name.length>1024) {truncated=true;return;}
       const resolved=hidden?{value:HIDDEN,links:[]}:resolve(value);
       const data=resolved.value;
       // An alias edits its own expression. Its children belong to the referenced object.
       visit(name,resolved,address,value);
       if (!object(data) || parents.has(data)) return;
-      parents.add(data);
-      for(const k of Object.keys(data)) {
-        if(visits>=MAX_VISITS || rows.length>=MAX_ROWS) break;
-        if(/[\r\n\x00]/.test(k)) continue;
-        const child=name+(Array.isArray(data)?'['+k+']':field(k));
-        walk(child,data[k],sensitive(k,data[k]),visit,childOf(resolved.address || address,data,k),depth+1,parents);
+      function children() {
+        parents.add(data);
+        for(const k of Object.keys(data)) {
+          if(full()) break;
+          if(/[\r\n\x00]/.test(k)) continue;
+          const child=name+(Array.isArray(data)?'['+k+']':field(k));
+          walk(child,data[k],sensitive(k,data[k]),visit,childOf(resolved.address || address,data,k),depth+1,parents);
+        }
+        parents.delete(data);
       }
-      parents.delete(data);
+      // Reserve space for each root before expanding a large list or mapping.
+      if(management && depth===0) deferredChildren.push(children);
+      else children();
     }
     function row(name,r,description,notes=[]) {
       const result={name,source:r.source || path,scope:r.scope,owner:r.owner || '',
@@ -287,8 +317,8 @@ const buildVariableIndex = (() => {
       }
     }
 
-    for (const rec of [...definitions,...runtimeRows(definitions)]) {
-      if(rows.length>=MAX_ROWS || visits>=MAX_VISITS) break;
+    for (const rec of management?definitions:[...definitions,...runtimeRows(definitions)]) {
+      if(full()) break;
       if(typeof rec.name!=='string' || !IDENTIFIER.test(rec.name)) continue;
       const hidden=rec.secret || sensitive(rec.name,rec.value);
       walk(rec.name,rec.value,hidden,(name,resolved,address,raw)=>{
@@ -305,7 +335,7 @@ const buildVariableIndex = (() => {
         const result=row(name,{...origin,applicable:rec.applicable,
           draft:rec.draft || origin.draft || resolved.links.some(link=>link.draft)},info,notes);
         if (info.status!=='masked' && (rec.inline || rec.edit_path)) {
-          const edit=editTarget(address,raw);
+          const edit=editTarget(address,raw,management);
           if (edit) result.edit=edit;
         }
         rows.push(result);
@@ -319,9 +349,12 @@ const buildVariableIndex = (() => {
         }
       }
     }
+    for(const expand of deferredChildren) expand();
+    if(truncated) onLimit?.();
     return rows;
   }
   buildVariableIndex.canEditValue=canEditValue;
+  buildVariableIndex.canCreateValue=(name,value)=>validVariableValue(name,value,true);
   return buildVariableIndex;
 })();
 

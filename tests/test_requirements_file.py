@@ -9,7 +9,7 @@ from pathlib import Path
 from ruamel.yaml import YAML
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from requirements_file import Requirements
+from studio.project.requirements_file import Requirements
 
 
 NETWORK = {"name": "ansible.netcommon", "version": ">=6.0.0,<8.0.0"}

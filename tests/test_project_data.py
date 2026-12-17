@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from project_data import ProjectData
+from studio.project.project_data import ProjectData
 
 
 class ProjectDataTests(unittest.TestCase):
@@ -32,6 +32,11 @@ class ProjectDataTests(unittest.TestCase):
                      "collections/requirements.yml", "group_vars/all/vault.yml", "vars/secret-vault/foo.yml"]:
             self.put(path)
         self.assertEqual(self.project.list(), dict(variables=variables, inventory=inventories, warnings=[]))
+        revisions = self.project.list(include_names=True)["inventory_revisions"]
+        self.assertEqual(revisions, {path: self.project.open(path)["revision"] for path in inventories})
+        self.put("hosts.yml", "all:\n  hosts:\n    new_host:\n")
+        self.assertNotEqual(self.project.list(include_names=True)["inventory_revisions"]["hosts.yml"],
+                            revisions["hosts.yml"])
 
     def test_preview_create_and_update(self):
         name = "group_vars/sales/config.yml"
@@ -200,7 +205,7 @@ class ProjectDataTests(unittest.TestCase):
                 self.assertIn("# team settings", updated["text"])
 
     def test_stale_write_after_preview_does_not_replace_external_changes(self):
-        from project_data import _snapshot
+        from studio.project.project_data import _snapshot
         file = "vars/runtime.yml"
         path = self.put(file)
         current = self.project.open(file)
@@ -213,7 +218,7 @@ class ProjectDataTests(unittest.TestCase):
                 path.write_bytes(b"edited_elsewhere: true\n")
             return _snapshot(*args)
 
-        with patch("project_data._snapshot", side_effect=inject_edit), self.assertRaises(FileExistsError):
+        with patch("studio.project.project_data._snapshot", side_effect=inject_edit), self.assertRaises(FileExistsError):
             self.project.save(file, {"updated": True}, current["revision"])
         self.assertEqual(path.read_bytes(), b"edited_elsewhere: true\n")
         self.assertEqual(list(path.parent.iterdir()), [path])

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from server import Studio
+from studio.server import Studio
 
 
 class StudioTest(unittest.TestCase):

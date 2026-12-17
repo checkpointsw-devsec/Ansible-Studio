@@ -7,6 +7,9 @@ const el = (tag, cls, label) => {
   return node;
 };
 const paths = {
+  info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0z M12 11v6 M12 7v.4',
+  more:'M5 12h.2M12 12h.2M19 12h.2', lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
+  panel:'M3 4h18v16H3z M9 4v16', locate:'M12 3v3m0 12v3M3 12h3m12 0h3 M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0z', alert:'M12 3 2 21h20z M12 9v5m0 3v.2',
   folder:'M3 5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11H3z M3 10h18',
   braces:'M9 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h2 M15 4h2a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-2',
   group:'M3 16h6v5H3z M15 16h6v5h-6z M9 3h6v5H9z M12 8v4H6v4 M12 12h6v4',
@@ -49,25 +52,48 @@ function button(label, key, fn) {
   b.onclick = fn;
   return b;
 }
-let toastTimer;
-function notify(msg) {
+function placeNotifications() {
   const toast = $('#toast');
-  (document.querySelector('dialog[open]') || document.body).append(toast);
-  toast.textContent = msg;
-  toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {toast.hidden = true;}, 6000);
+  const dialog = document.activeElement?.closest('dialog[open]') || [...document.querySelectorAll('dialog[open]')].at(-1);
+  const parent = dialog || document.body;
+  if (toast.parentElement !== parent) parent.append(toast);
 }
+function notify(msg, options={}) {
+  placeNotifications();
+  const toast=$('#toast'), item=el('div','studio-notice'), message=el('span','notice-text',msg);
+  item.dataset.tone=options.error?'error':options.success?'success':'info';
+  message.setAttribute('role',options.error?'alert':'status');
+  item.append(icon(options.error?'alert':options.success?'check':'info'),message);
+  function close(){item.remove();toast.hidden=!toast.children.length;}
+  if(options.action){
+    const undo=el('button','notice-action',options.label || 'Undo');
+    undo.onclick=async()=>{
+      undo.disabled=true;
+      try {await options.action();close();}
+      catch(error){message.setAttribute('role','alert');message.textContent=msg+' · '+error.message;item.dataset.tone='error';undo.disabled=false;}
+    };
+    item.append(undo);
+    const earlier=toast.querySelectorAll('.studio-notice:has(.notice-action)');
+    if(earlier.length>=8) earlier[0].remove();
+  }else{
+    for(const old of toast.querySelectorAll('.studio-notice:not(:has(.notice-action))')) old.remove();
+  }
+  item.append(button('Dismiss notification','close',close));
+  toast.append(item);toast.hidden=false;
+  if(!options.action) setTimeout(close,options.error?12000:6000);
+  return close;
+}
+document.addEventListener('close',()=>{if(!$('#toast').hidden) placeNotifications();},true);
 function report(err) {
-  notify(err.message);
+  notify(err.message,{error:true});
   $('#status').textContent = err.message;
   $('#status').title = err.message;
 }
 const projectId=new URLSearchParams(location.search).get('project') || '';
-async function api(route, data = {}) {
+async function api(route, data = {}, signal) {
   const response = await fetch('/api/' + route, {
     method:'POST', headers:{'Content-Type':'application/json','X-Studio-Token':$('meta[name=session]').content,'X-Studio-Project':projectId},
-    body:JSON.stringify(data)
+    body:JSON.stringify(data),signal
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error);
@@ -109,8 +135,68 @@ function badge(name) {
   b.append(icon(glyph));
   return b;
 }
-let libraries=[], modules=[], files=[], doc, path='', active=0, selected=0, dirty=false, busy=false;
+let libraries=[], modules=[], files=[], taskFiles=[], doc, path='', active=0, selected=0, dirty=false, busy=false;
 let undo=[], redo=[], editKey=null, drop=null, version=0;
+const canvasBuffers=new Map();
+const canvasOriginal=model=>Object.hasOwn(model,'original')?model.original:model.text || null;
+function filePicker(){
+  const picker=$('#file'), known=new Set(), playbooks=document.createElement('optgroup'), shared=document.createElement('optgroup');
+  playbooks.label='Playbooks';shared.label='Task files';
+  for(const name of [...files,...taskFiles,...canvasBuffers.keys(),path]){
+    if(!name || known.has(name)) continue;
+    known.add(name);
+    const isShared=taskFiles.includes(name) || (name===path?doc:canvasBuffers.get(name)?.doc)?.kind==='tasks';
+    const placeholder=name===path && name==='untitled.yml' && !dirty && !doc?.text && !files.length && !taskFiles.length;
+    (isShared?shared:playbooks).append(new Option(placeholder?'No playbook open':name,name,false,name===path));
+  }
+  picker.replaceChildren(...[playbooks,shared].filter(group=>group.children.length));picker.value=path;
+}
+function setTaskFiles(names){taskFiles=names || [];if(doc) filePicker();}
+function canvasState() {
+  return {doc,dirty,active,selected,groupIndex,undo,redo};
+}
+function retainCanvas() {
+  if(doc && (dirty || undo.length || redo.length)) canvasBuffers.set(path,canvasState());
+}
+function pendingCanvas() {
+  const states=new Map(canvasBuffers);
+  if(doc) states.set(path,canvasState());
+  return [...states].filter(([,state])=>state.dirty);
+}
+function pendingFiles() {
+  return [...new Set([...pendingCanvas().map(([name])=>name),...projectUI.unsavedFiles(),...workbench.draftNames()])];
+}
+async function refreshCanvasSources(changed) {
+  const touched=new Set(changed);
+  const affected=(name,model)=>touched.has(name) || Object.keys(model?.companions || {}).some(n=>
+    touched.has(name.split('/').slice(0,-1).concat(n).join('/')));
+  for(const [name,state] of canvasBuffers) if(affected(name,state.doc)) canvasBuffers.delete(name);
+  files=(await api('start')).files;
+  if(!doc || !affected(path,doc)){filePicker();return;}
+  let saved=null;
+  if(files.includes(path)) saved=await api('open',{path});
+  else if(doc.kind==='tasks'){
+    try {saved=await api('open',{path,kind:'tasks'});}
+    catch { /* A source edit or rename can change which canvas owns this path. */ }
+  }
+  if(!saved) {
+    const disk=await api('workspace-index',{drafts:{}});
+    setTaskFiles(disk.taskFiles);
+    if(taskFiles.includes(path)) saved=await api('open',{path,kind:'tasks'});
+  }
+  if(saved) {
+    const play=Math.min(active,saved.plays.length-1);
+    const outer=saved.plays[play]?.tasks || [];
+    const nested=groupIndex>=0 && Array.isArray(outer[groupIndex]?.children)?groupIndex:-1;
+    const items=nested<0?outer:outer[nested].children;
+    setDoc(path,saved,false,{active:play,groupIndex:nested,selected:Math.min(selected,items.length-1),dirty:false,undo:[],redo:[]});
+  }
+  else {
+    const next=files[0] || taskFiles[0],retained=canvasBuffers.get(next);
+    if(next) setDoc(next,retained?.doc || await api('open',{path:next,kind:taskFiles.includes(next)?'tasks':undefined}),false,retained);
+    else setDoc('untitled.yml',{text:'',variables:[],plays:[{name:'New play',hosts:'all',tasks:[]}]});
+  }
+}
 const details=new Map();
 const current = () => doc?.plays[active];
 let groupIndex=-1;
@@ -133,16 +219,20 @@ const componentGroups={
   api:'API',
   local:'Local'
 };
-function setCatalog(data, filter='') {
+let catalogRevision=null;
+function setCatalog(data, filter='', search='') {
+  catalogRevision=data.catalogRevision ?? catalogRevision;
   modules=[...shortcuts,...data.modules];
   libraries=data.libraries;
   details.clear();
   const select=$('#filter');
   select.replaceChildren(new Option('All libraries',''));
-  for (const key of new Set([...Object.keys(componentGroups),...libraries.map(lib=>lib.id)]))
-    select.add(new Option(componentGroups[key] || key,key));
-  select.value=filter;
-  $('#search').value='';
+  const available=new Set(libraries.map(lib=>lib.id));
+  for (const key of new Set([...Object.keys(componentGroups),...available])) {
+    if (!key.includes('.') || available.has(key)) select.add(new Option(componentGroups[key] || key,key));
+  }
+  select.value=Array.from(select.options).some(option=>option.value===filter)?filter:'';
+  $('#search').value=search;
   renderLibrary();
 }
 function renderLibrary() {
@@ -224,37 +314,39 @@ function updateStatus() {
   $('#undo').disabled=!undo.length;
   $('#redo').disabled=!redo.length;
   $('#save').disabled=!dirty || busy;
+  projectExplorer.sync();
 }
-function setDoc(filename,data,isNew=false) {
+function setDoc(filename,data,isNew=false,retained=null) {
   path=filename;
   doc=data;
+  if(doc.kind==='tasks' && !Object.hasOwn(doc,'original')) doc.original=doc.text;
   variablePicker.invalidate();
   active=0;
   groupIndex=-1;
   selected=tasks().length ? 0 : -1;
   undo=[]; redo=[]; editKey=null;
   dirty=isNew;
-  $('#file').replaceChildren(...[...new Set([...files,path])].map(p=>new Option(p,p)));
-  $('#file').value=path;
+  if(retained) ({active,selected,groupIndex,undo,redo,dirty}=retained);
+  canvasBuffers.delete(filename);
+  filePicker();
   $('#scroll').scrollTop=0;
   render();
 }
 function render() {
   const play=current();
   $('#play').replaceChildren(...doc.plays.map((p,i)=>new Option(referenceView.plain(p.name) || 'Play '+(i+1),i)));
-  $('#play').add(new Option('+ Add another play…','new'));
+  const shared=doc.kind==='tasks';
+  $('#play').hidden=shared;$('#play-settings').hidden=shared;$('#canvas-callers').hidden=!shared;
+  if(!shared) $('#play').add(new Option('+ Add another play…','new'));
   $('#play').value=active;
   $('#play-settings').disabled=!!play.readonly;
-  $('#hosts').textContent=[referenceView.plain(Array.isArray(play.hosts)?play.hosts.join(', '):play.hosts),play.connection && play.connection!=='default' ? play.connection.toUpperCase() : 'Inventory'].filter(Boolean).join('   ·   ');
-  $('#hosts').prepend(icon('server'));
-  $('#count').textContent=tasks().length+' tasks';
+  $('#hosts').textContent=shared?(path.split('/').includes('handlers')?'Handler task file':'Shared task file'):[referenceView.plain(Array.isArray(play.hosts)?play.hosts.join(', '):play.hosts),play.connection && play.connection!=='default' ? play.connection.toUpperCase() : 'Inventory'].filter(Boolean).join('   ·   ');
+  $('#hosts').prepend(icon(shared?'file':'server'));
+  $('#count').textContent=tasks().length+(tasks().length===1?' task':' tasks');
   $('#insert').hidden=!!play.readonly;
   renderFlow();
-  inspect();
   updateStatus();
-}
-function showPanel(name='') {
-  document.body.dataset.panel=name;
+  return inspect();
 }
 function choose(index,focus=false) {
   selected=index;
@@ -263,7 +355,6 @@ function choose(index,focus=false) {
   inspect();
   if (focus) {
     $('#steps .chosen')?.scrollIntoView({block:'nearest'});
-    showPanel('settings');
   }
 }
 function addModule(name,index,source=null) {
@@ -321,8 +412,14 @@ function renderFlow() {
   const steps=$('#steps');
   steps.replaceChildren();
   loopUI.sync();
+  $('#extract-tasks').disabled=!tasks().length || !!current()?.readonly;
+  $('#insert-label').textContent=tasks().length?'Add task':'Add first task';
   $('#count').textContent=tasks().length+(tasks().length===1?' task':' tasks');
-  if (current().readonly) steps.append(el('p','notice','This entry imports another playbook. Open the source file to edit its tasks.'));
+  if (current().readonly) {
+    const notice=el('div','notice','This entry imports another playbook. ');
+    notice.append(workbench.action('Follow import',()=>workbench.fromCanvas(true)));
+    steps.append(notice);
+  }
   tasks().forEach((item,i)=>{
     const kind=scriptType(item);
     const card=el('article','step'+(i===selected?' chosen':''));
@@ -374,7 +471,13 @@ function updateName(item) {
   if (card) card.textContent=referenceView.plain(item.name) || title(item.module);
 }
 function getDetails(name) {
-  if (!details.has(name)) details.set(name,api('detail',{name}).catch(error=>{details.delete(name);throw error;}));
+  if (!details.has(name)) {
+    const request=api('detail',{name}).catch(error=>{
+      if (details.get(name)===request) details.delete(name);
+      throw error;
+    });
+    details.set(name,request);
+  }
   return details.get(name);
 }
 function valueOf(raw,type) {
@@ -594,6 +697,13 @@ async function inspect() {
   text.append(el('strong','',item.children?'Task loop':rest?'REST API':title(kind || item.module)),el('code','fqcn',item.module));
   meta.append(badge(kind || item.module),text);
   panel.append(meta);
+  const follow=/\b(?:include_tasks|import_tasks|include_role|import_role|template|include_vars)$/.test(item.module);
+  if(doc.text && item.id!=null)
+    panel.append(workbench.action(follow?'Follow source':'View source',()=>workbench.fromCanvas(follow)));
+  if(/\b(?:include_tasks|import_tasks|include_role|import_role)$/.test(item.module))
+    panel.append(workbench.action('Open task canvas',workbench.includedCanvas));
+  panel.append(workbench.action('Explain variable value',workbench.explainCanvas));
+  if(doc.text && item.id!=null)panel.append(workbench.action('Set task breakpoint',()=>workbench.breakpointCanvas().catch(err=>notify(err.message,{error:true}))));
   if (item.readonly) {
     panel.append(el('p','notice','This compound task can be reordered. Edit its contents in the source file.'),el('pre','',referenceView.plain(JSON.stringify(item.args,null,2))));
     return;
@@ -605,7 +715,7 @@ async function inspect() {
   let schema={};
   if (module) {
     try { schema=await getDetails(module.name); }
-    catch (err) { if (seq===version) notify(err.message); }
+    catch (err) { if (seq===version) notify(err.message,{error:true}); }
   }
   if (seq!==version) return;
   if (!module) panel.append(el('p','notice','Module metadata unavailable. Add the collection to see its options.'));
@@ -697,7 +807,7 @@ async function dependencies() {
       const heading=el('div','row');
       const detail=el('div','dep-info');
       const parts=[used.has(id)?'Used in this playbook':'',
-        lib?.bundled?'Bundled schema':id==='ansible.netcommon' && !lib?.count?'Connection plugin':lib?.missing || !lib?'No local schema':'Local',
+        lib?.bundled?'Bundled schema':lib?.catalog?'Imported catalog':id==='ansible.netcommon' && !lib?.count?'Connection plugin':lib?.missing || !lib?'No local schema':'Local',
         lib?.version,lib?.count?lib.count+' modules':'',declared.has(id)?'Declared '+declared.get(id):''];
       if (!declared.has(id) && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id) && id!=='ansible.builtin') {
         const check=el('input'); check.type='checkbox'; check.setAttribute('aria-label','Declare '+id);
@@ -710,7 +820,7 @@ async function dependencies() {
       detail.append(heading,el('small','help',parts.filter(Boolean).join(' · ')));
       if (requiredBy.has(id)) detail.append(el('small','help','Required by '+requiredBy.get(id).join(', ')));
       if (lib?.count) detail.append(button('Browse modules',null,()=>{
-        $('#filter').value=id; $('#search').value=''; renderLibrary(); dialog.close(); showPanel('library');
+        $('#filter').value=id; $('#search').value=''; renderLibrary(); dialog.close(); projectExplorer.show('components');
       }));
       row.append(detail);
       list.append(row);
@@ -719,9 +829,6 @@ async function dependencies() {
     $('#dep-add').after(apply);
   } catch(err) { list.replaceChildren(el('p','error',err.message)); }
 }
-function confirmDiscard() {
-  return !dirty || confirm('Discard unsaved changes in '+path+'?');
-}
 function setBusy(value) {
   busy=value;
   document.body.setAttribute('aria-busy',String(value));
@@ -729,27 +836,48 @@ function setBusy(value) {
   $('header').inert=value;
   $('#sections').inert=value;
   $('#project-data').inert=value;
+  $('#project-sidebar').inert=value;
+  $('#source-pane').inert=value;
+  $('#inspector').inert=value;
+  $('#document-tabs').inert=value;
   if(doc) updateStatus();
 }
-async function openFile(filename) {
-  if (busy) return;
-  if (!confirmDiscard()) {$('#file').value=path;return;}
+async function openFile(filename,asTask=taskFiles.includes(filename)) {
+  if (busy) return false;
+  if (filename===path && dirty && !workbench.draftNames().includes(filename)) {projectExplorer.exitSource();updateStatus();return true;}
+  if (!asTask && workbench.draftNames().includes(filename)) {
+    $('#file').value=path;await workbench.navigate(filename);return false;
+  }
   setBusy(true);
   $('#status').textContent='Opening…';
-  try { setDoc(filename,await api('open',{path:filename})); }
-  catch(err) { $('#file').value=path; report(err); }
+  try {
+    const raw=asTask && workbench.draftNames().includes(filename)?await sourceDrafts.canvasInput(filename):null;
+    const stored=raw?null:canvasBuffers.get(filename);
+    const data=stored?.doc || await api('open',{path:filename,kind:asTask?'tasks':undefined,text:raw?.text});
+    if(raw){data.original=raw.original;sourceDrafts.adopt(filename,raw);}
+    retainCanvas();
+    projectExplorer.exitSource();
+    setDoc(filename,data,!!raw,stored);return true;
+  }
+  catch(err) {
+    $('#file').value=path;report(err);
+    if($('#workbench').open) workbench.message(err.message);
+    return false;
+  }
   finally { setBusy(false); }
 }
-async function validate(saving) {
-  for (const [i,play] of doc.plays.entries()) {
+async function validate(saving,model=doc,reveal=true,filename=path) {
+  for (const [i,play] of model.plays.entries()) {
     for (const [outer,root] of play.tasks.entries()) {
       const group=[root,...(root.children || [])];
       for(const [offset,item] of group.entries()) {
         if(item.readonly) continue;
         function fail(msg) {
-          active=i; groupIndex=offset?outer:-1; selected=offset?offset-1:outer; render(); showPanel('settings');
-          $('#steps .chosen')?.scrollIntoView({block:'nearest'});
-          throw Error((item.name || item.module)+': '+msg);
+          if(reveal){
+            active=i; groupIndex=offset?outer:-1; selected=offset?offset-1:outer; render();
+            $('#steps .chosen')?.scrollIntoView({block:'nearest'});
+          }
+          throw Error((reveal?'':filename+' · ')+(item.name || item.module)+': '+msg);
         }
         const issue=loopModel.problem(item,offset?root:null);
         if(issue) fail(issue);
@@ -788,15 +916,18 @@ async function output(save) {
   $('#status').textContent=save?'Saving…':'Preparing YAML…';
   try {
     await validate(save);
-    const data=await api(save?'save':'render',{text:doc.text,plays:doc.plays,path,original:doc.text || null,originalCompanions:doc.companions || {}});
+    if(save) workbench.checkCanvasSave(path,doc);
+    const data=await api(save?'save':'render',{text:doc.text,plays:doc.plays,path,original:canvasOriginal(doc),originalCompanions:doc.companions || {}});
     if (save) {
       files=data.files;
+      sourceDrafts.canvasSaved(path,data);
       const prev=[active,selected,groupIndex];
       setDoc(path,data);
       [active,selected,groupIndex]=prev;
       render();
       $('#steps .chosen')?.scrollIntoView({block:'nearest'});
-      notify('Saved '+path);
+      projectExplorer.diskChanged();
+      notify('Saved '+path,{success:true});
     } else {
       loopUI.preview(data);
       $('#yaml-dialog').showModal();
@@ -809,13 +940,13 @@ function resetLibrary(filter='') {
   $('#modules').scrollTop=0;
 }
 function showNew(append=false) {
-  if (!append && !confirmDiscard()) return;
   $('#new-file').hidden=append;
   $('#new-heading').textContent=append?'Add another play':'New playbook';
   $('#preset-info').hidden=true;
   $('#filename').value=''; $('#new-title').value='';
   $('#new-hosts').value='all'; $('#new-connection').value='ssh';
   $('#new-dialog').showModal();
+  $(append ? '#new-title' : '#filename').focus();
 }
 function create() {
   let name=$('#filename').value.trim().replaceAll('\\','/');
@@ -831,10 +962,11 @@ function create() {
   }
   if (!name || !hosts) return notify('Enter a filename and inventory hosts.');
   if (!/\.ya?ml$/i.test(name)) name+='.yml';
-  if (/^[./]|[:<>|?*"]|\/\./.test(name) || files.includes(name)) return notify('Choose a new relative YAML path inside the project.');
+  if (/^[./]|[:<>|?*"]|\/\./.test(name) || files.includes(name) || taskFiles.includes(name) || pendingFiles().includes(name)) return notify('Choose a new relative YAML path inside the project.');
   const play={name:$('#new-title').value.trim() || name.replace(/\.ya?ml$/i,''),
     hosts, connection:$('#new-connection').value || 'default',tasks:[]};
   $('#new-dialog').close();
+  retainCanvas();
   resetLibrary(); setDoc(name,{text:'',plays:[newProfile(play)],variables:[]},true);
 }
 function editPlay() {
@@ -879,9 +1011,11 @@ async function addLibrary() {
     const data=await api('add',{path:$('#library-path').value});
     setCatalog(data,data.id); $('#modules').scrollTop=0;
     $('#library-dialog').close(); $('#library-path').value='';
-    showPanel('library');
+    projectExplorer.show('components');
     if(doc) {renderFlow();inspect();}
-    notify('Added '+data.id+' to the component list.');
+    if (data.savedCatalog) {
+      notify('Saved catalogs/' + data.id + '.json for all projects.', {success:true});
+    } else notify('Added '+data.id+' to the component list.',{success:true});
   } catch(err) {report(err);}
   finally { btn.disabled=false; btn.textContent='Add library'; }
 }
@@ -906,17 +1040,16 @@ $('#file').onchange=e=>openFile(e.target.value);
 $('#play').onchange=e=>{if(e.target.value==='new') {e.target.value=active;return showNew(true);}
   active=Number(e.target.value);groupIndex=-1;selected=tasks().length?0:-1;render();$('#scroll').scrollTop=0;};
 $('#play-settings').onclick=editPlay;
+$('#canvas-callers').onclick=()=>workbench.fromCanvas();
 $('#update-play').onclick=updatePlay;
-$('#new').onclick=()=>showNew();
+$('#empty-new-playbook').onclick=$('#new').onclick=()=>showNew();
 $('#create').onclick=create;
 $('#undo').onclick=()=>restore(undo,redo);
 $('#redo').onclick=()=>restore(redo,undo);
 $('#preview').onclick=()=>projectUI.active()?projectUI.output(false):output(false);
-$('#save').onclick=()=>projectUI.active()?projectUI.output(true):output(true);
+$('#save').onclick=()=>projectExplorer.sourcePath?projectExplorer.reviewSource().catch(report):projectUI.active()?projectUI.output(true):output(true);
 $('#search').oninput=renderLibrary;
 $('#filter').onchange=()=>resetLibrary($('#filter').value);
-$('#browse').onclick=()=>showPanel('library');
-$('#inspect').onclick=()=>showPanel('settings');
 $('#insert').onclick=()=>insertAt(tasks().length);
 $('#add-library').onclick=()=>$('#library-dialog').showModal();
 $('#import-library').onclick=addLibrary;
@@ -924,13 +1057,8 @@ $('#library-path').onkeydown=e=>{if(e.key==='Enter' && !$('#import-library').dis
 $('#dependencies').onclick=dependencies;
 $('#dep-add').onclick=()=>{$('#deps-dialog').close();$('#library-dialog').showModal();};
 document.querySelectorAll('[data-close]').forEach(node=>node.onclick=()=>node.closest('dialog').close());
-const hide=button('Close components','close',()=>showPanel());
-hide.classList.add('dismiss');
-$('#library .row').append(hide);
-document.querySelectorAll('.dismiss').forEach(node=>node.onclick=()=>showPanel());
 window.addEventListener('keydown',e=>{
   if (busy || document.querySelector('dialog[open]')) return;
-  if(e.key==='Escape') showPanel();
   if(e.ctrlKey || e.metaKey) {
     const key=e.key.toLowerCase();
     if (key==='s') {
@@ -940,13 +1068,14 @@ window.addEventListener('keydown',e=>{
     }
     if (key==='z' && !e.target.matches('input,textarea')) {
       e.preventDefault();
-      if(projectUI.active()) $(e.shiftKey?'#data-redo':'#data-undo').click();
+      if(projectExplorer.sourcePath) $(e.shiftKey?'#source-redo':'#source-undo').click();
+      else if(projectUI.active()) $(e.shiftKey?'#data-redo':'#data-undo').click();
       else if (e.shiftKey) restore(redo,undo); else restore(undo,redo);
     }
   }
 });
 window.addEventListener('beforeunload',event=>{
-  if (!projectPicker.leaving() && (dirty || projectUI.pending())) {event.preventDefault();event.returnValue=true;}
+  if (!projectPicker.leaving() && pendingFiles().length) {event.preventDefault();event.returnValue=true;}
 });
 async function start() {
   $('#insert').title='Click to insert a component or drop a .py or .sh file on the canvas';
@@ -960,11 +1089,13 @@ async function start() {
   await projectUI.init(data.project);
   setBusy(false);
   if (files.length) await openFile(files[0]);
+  else if((await workbench.refresh()).taskFiles.length) await openFile(taskFiles[0],true);
   else {
     setDoc('untitled.yml',{text:'',variables:[],plays:[{name:'New play',hosts:'all',connection:'ssh',tasks:[]}]});
   }
+  projectExplorer.init(data);
   if (data.warnings.length) notify(data.warnings.join('\n'));
   projectPicker.init(data);
+  draftRecovery.init().catch(err=>notify(err.message,{error:true}));
+  workbench.refresh().catch(err=>{ $('#work-open').title=err.message; });
 }
-
-

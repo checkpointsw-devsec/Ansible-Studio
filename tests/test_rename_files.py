@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rename_files import commit_files, project_files
+from studio.refactor.rename_files import commit_files, project_files
 
 
 class RenameFilesTest(unittest.TestCase):
@@ -107,7 +107,7 @@ class RenameFilesTest(unittest.TestCase):
                 raise OSError("test failure")
             replace(source, target)
 
-        with patch("rename_files.os.replace", side_effect=edit_and_fail):
+        with patch("studio.refactor.rename_files.os.replace", side_effect=edit_and_fail):
             with self.assertRaisesRegex(OSError, "b.yml"):
                 commit_files(self.root, dict.fromkeys(originals, "renamed"), originals)
         self.assertEqual(project_files(self.root), ({**originals, "b.yml": "external"}, []))
@@ -167,7 +167,7 @@ class RenameFilesTest(unittest.TestCase):
             target.write_bytes(b"external")
             return temporary(**kwargs)
 
-        with patch("rename_files.tempfile.NamedTemporaryFile", side_effect=concurrent_edit):
+        with patch("studio.refactor.rename_files.tempfile.NamedTemporaryFile", side_effect=concurrent_edit):
             with self.assertRaises(FileExistsError):
                 commit_files(self.root, {"a.yml": "new"}, {"a.yml": "old"})
         self.assertEqual(target.read_bytes(), b"external")
@@ -184,7 +184,7 @@ class RenameFilesTest(unittest.TestCase):
                 raise OSError("test failure")
             replace(source, target)
 
-        with patch("rename_files.os.replace", side_effect=fail_second):
+        with patch("studio.refactor.rename_files.os.replace", side_effect=fail_second):
             with self.assertRaisesRegex(OSError, "test failure"):
                 commit_files(self.root, dict.fromkeys(originals, "new"), originals)
         self.assertEqual(project_files(self.root), ({"a.yml": "one", "b.yml": "two"}, []))

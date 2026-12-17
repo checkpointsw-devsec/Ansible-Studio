@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from project_data import _snapshot
-from variable_sources import VariableSources
+from studio.project.project_data import _snapshot
+from studio.variables.variable_sources import VariableSources
 
 
 class VariableSourcesTest(unittest.TestCase):
@@ -244,7 +244,7 @@ container:
             "env/secret.yml", "env/not_a_mapping.yml", "env/.hidden.yml", "env/creds.yml",
             "../outside.yml", "{{ generated }}.yml", "C:/bad.yml", "/etc/bad.yml",
         ]
-        with patch("variable_sources._snapshot", wraps=_snapshot) as snapshot:
+        with patch("studio.variables.variable_sources._snapshot", wraps=_snapshot) as snapshot:
             result = self.source.collect("deploy.yml", self.play)
         attempted = {call.args[1] for call in snapshot.call_args_list}
         self.assertEqual(attempted, {"env/settings.yml", "env/oversize.yaml", "env/secret.yml",

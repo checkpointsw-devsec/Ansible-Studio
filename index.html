@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playbook Studio · User guide</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e43;--body:#344b5c;--nav:#10283a;--teal:#086c64;--line:#dce6ea;--paper:#fff;--tint:#edf7f5;--fixed:268px;--top:59px;font:16px/1.65 "Segoe UI",system-ui,sans-serif;color:var(--body);background:var(--paper);scroll-padding-top:calc(var(--top) + 18px)}
+body,h1,h2,h3,p,figure,pre{margin:0}
+a{color:var(--teal);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,input{font:inherit;color:inherit}
+button,.action{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.35;font-size:14px;font-weight:600;border:1px solid #cbd9df;border-radius:7px;background:white;text-decoration:none;padding:9px 14px}
+button:hover,.action:hover{background:#edf5f5}
+:focus-visible{outline:3px solid #cc7813;outline-offset:3px}
+[hidden]{display:none!important}
+.skip{position:fixed;top:-100px;left:8px;z-index:10;background:white;padding:10px}
+.skip:focus{top:8px}
+#rail{position:fixed;inset:0 auto 0 0;width:var(--fixed);color:#eaf3f8;background:var(--nav);display:flex;flex-direction:column;z-index:4}
+.brand{display:flex;align-items:center;gap:11px;padding:24px 21px 20px;font-size:19px;color:white;font-weight:670;letter-spacing:-.6px;text-decoration:none}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#74e3c9;color:var(--nav)}
+svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mark svg{width:23px;height:23px}
+.search{display:flex;align-items:center;gap:8px;background:#1f3a4d;border:1px solid #405767;border-radius:7px;margin:0 17px 12px;padding:9px 11px;color:#c1d4de}
+.search:focus-within{border-color:#89e4cf}
+.search input{background:none;border:none;padding:0;outline:none;width:100%;min-width:0;color:white;font-size:14px}
+.search input::placeholder{color:#c1d4de}
+kbd{font:12px monospace;border:1px solid #65808f;border-radius:4px;padding:1px 5px}
+#chapters{overflow:auto;scrollbar-width:thin;scrollbar-color:#456074 transparent;flex:1;padding:0 13px 28px}
+#chapters h2,.overline{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700}
+#chapters h2{color:#91aebf;margin:19px 11px 6px}
+#chapters a{display:block;color:#dce7ed;font-size:14px;padding:6px 11px;text-decoration:none;border-radius:6px;line-height:1.45;margin:2px 0}
+#chapters a:hover{background:#213e52}
+#chapters a[aria-current]{background:#214950;color:#a6f5e1;box-shadow:inset 3px 0 #62d7bb;font-weight:600}
+#matches{font-size:13px;color:#a3eddc;padding:0 19px}
+#frame{margin-left:var(--fixed)}
+header{height:var(--top);position:sticky;top:0;z-index:2;background:#fffffff7;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 clamp(20px,4vw,70px);font-size:14px}
+header a{font-weight:650;text-decoration:none;color:var(--ink)}
+#breadcrumb{color:#586e7b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#breadcrumb:before{content:"/";margin-right:14px;color:#91a5b1}
+#print{margin-left:auto;white-space:nowrap;border:none}
+#menu{display:none}
+main{width:min(930px,90%);margin:auto;padding-bottom:72px}
+.intro{padding:53px 0 18px}
+.overline{color:var(--teal);letter-spacing:1.8px}
+h1,h2,h3,strong{color:var(--ink)}
+h1{font-size:clamp(38px,4.7vw,65px);font-weight:700;letter-spacing:-.055em;line-height:1.12;margin:9px 0 16px}
+.intro p{font-size:clamp(17px,1.4vw,20px);line-height:1.55;max-width:680px;color:#476170}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.action{padding:11px 17px;color:var(--ink)}
+.primary,.primary:hover{color:white;background:var(--teal);border-color:var(--teal)}
+.primary:hover{background:#06544f}
+section{margin-top:42px;padding-top:34px;border-top:1px solid var(--line)}
+#tour{margin-top:18px;padding-top:10px;border:0}
+section h2{font-size:clamp(25px,2.4vw,34px);line-height:1.23;letter-spacing:-.035em;margin-bottom:16px}
+h3{font-size:21px;font-weight:650;line-height:1.36;letter-spacing:-.02em;margin:28px 0 10px}
+p,li{max-width:82ch}
+section p+p,table+p,ol+p{margin-top:14px}
+ol{padding-left:26px;margin:15px 0 20px}
+li{padding-left:5px;margin:9px 0}
+li::marker{font-weight:700;color:var(--teal)}
+code{font: .9em/1.55 Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere;color:#164956;background:#edf3f5;border-radius:4px;padding:.1em .3em}
+.codebox{margin:16px 0 21px;background:#112c3d;color:#eef6fa;border-radius:9px;overflow:hidden}
+.codebox>div{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #395060;color:#b9d1db;font-size:13px;padding:7px 15px}
+.copy{border-color:#587181;font-size:12px;color:white;background:transparent;padding:4px 11px}
+.copy:hover{background:#385365}
+pre{overflow:auto;padding:16px 19px;font-size:15px}
+pre code{padding:0;background:none;color:#baf1de}
+section aside{padding:15px 19px;margin:22px 0;background:var(--tint);border-left:4px solid #1e9882;border-radius:0 7px 7px 0;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:20px 0 24px}
+td,th{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{font-size:14px;color:#385463;background:#eff4f6}
+td:first-child{width:29%;font-weight:550;color:var(--ink)}
+.shots{display:grid;gap:18px;margin:22px 0 24px}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+figure{min-width:0}
+.photo{position:relative;display:grid;place-items:center;border:1px solid #ccdbe1;background:#edf3f5;border-radius:10px;overflow:hidden;cursor:zoom-in;box-shadow:0 4px 13px #122e4009}
+.photo img{display:block;max-width:100%;height:auto;max-height:520px;object-fit:contain}
+.pair .photo{height:clamp(205px,23vw,300px)}
+.pair img{max-height:100%;object-fit:contain;min-height:0}
+#tour .photo img{max-height:none;width:100%}
+.photo:after{content:"↗";position:absolute;bottom:9px;right:9px;background:#10283ae8;color:white;border:1px solid #ffffff50;border-radius:6px;display:grid;place-items:center;width:30px;height:30px;font-size:19px}
+.photo:hover{border-color:var(--teal);box-shadow:0 0 0 2px #42998738}
+figcaption{font-size:14px;color:#526b7a;line-height:1.5;margin:10px 1px 0}
+footer{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:42px;padding:24px 0;font-size:14px}
+dialog{background:var(--nav);color:white;border:none;border-radius:12px;max-width:96vw;width:fit-content;padding:0;max-height:96vh;overflow:hidden}
+dialog::backdrop{background:#071622da}
+.viewerbar{display:flex;gap:10px;padding:11px 15px;align-items:center}
+.viewerbar span{margin-right:auto;max-width:62vw;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewerbar button{background:#25475a;color:white;border-color:#587381;white-space:nowrap}
+#screen{overflow:auto;max-height:80vh;display:block}
+#screen img{display:block;max-width:95vw;max-height:79vh;margin:auto;cursor:zoom-in}
+#screen.big img{max-height:none;max-width:none;cursor:zoom-out}
+#screen.big{max-width:95vw}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:980px){
+ #rail{display:none;box-shadow:10px 0 45px #192d4650}
+ #rail.open{display:flex;top:var(--top)}
+ #frame{margin:0}#menu{display:inline-flex}
+ header{gap:9px;padding:0 12px}#breadcrumb{display:none}
+ .intro{padding-top:32px}
+}
+@media(max-width:640px){
+ .pair{grid-template-columns:1fr}.pair .photo{height:auto}.pair img{max-height:350px}
+ .viewerbar span{white-space:normal;font-size:12px;line-height:1.3}
+ #print svg{display:none}header button{padding:7px}
+ td,th{padding:9px 6px;font-size:14px}td:first-child{width:35%}
+ pre{font-size:13px}
+}
+@media print{
+ @page{margin:14mm}
+ #rail,header,.links,.skip,.copy,dialog,.photo:after,footer{display:none!important}
+ #frame{margin:0}main{width:100%;padding:0}
+ :root{font-size:11pt}section{margin-top:24px;padding-top:16px}
+ .intro{padding:0}h1{font-size:30pt}h2,h3{break-after:avoid}
+ figure,.codebox,li,tr,aside{break-inside:avoid}
+ .shots{display:block}.photo,.pair .photo{height:auto;border:none;box-shadow:none}
+ .photo img,.pair img,#tour .photo img{max-height:125mm;width:auto;max-width:100%;object-fit:contain}
+ figcaption{margin-bottom:15px}.codebox,.codebox>div,pre code{color:#142d41;background:white}
+ pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#content">Skip to guide</a>
+<div id="rail">
+<a href="#top" class="brand"><span class="mark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></span>Playbook Studio</a>
+<label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="query" type="search" placeholder="Search the guide" aria-label="Search guide topics" aria-controls="chapters" aria-keyshortcuts="/"><kbd>/</kbd></label>
+<div id="matches" role="status"></div>
+<nav id="chapters" aria-label="Guide contents">
+<div>
+<h2>Get started</h2>
+<a href="#tour">Find your way around</a>
+<a href="#install">Install and start Studio</a>
+<a href="#open">Open a project</a>
+<a href="#first">Build your first playbook</a>
+</div>
+<div>
+<h2>Edit a project</h2>
+<a href="#files">Files and source</a>
+<a href="#review">Trace and reuse tasks</a>
+<a href="#tasks">Task settings and loops</a>
+<a href="#catalogs">Catalogs and dependencies</a>
+<a href="#custom">Scripts and REST requests</a>
+</div>
+<div>
+<h2>Variables and inventory</h2>
+<a href="#variables">Create and change variables</a>
+<a href="#inventory">Hosts and groups</a>
+<a href="#effective">Explain a value</a>
+</div>
+<div>
+<h2>Run and debug</h2>
+<a href="#run">Validate and run</a>
+<a href="#debug">Breakpoints and failures</a>
+<a href="#tests">Regression cases and CI</a>
+</div>
+<div>
+<h2>Work with a team</h2>
+<a href="#git">Review and commit with Git</a>
+<a href="#providers">GitHub and GitLab</a>
+<a href="#impact">Inspect a reviewed commit</a>
+<a href="#awx">Launch and compare AWX jobs</a>
+</div>
+<div>
+<h2>Reference</h2>
+<a href="#recovery">Save and recover drafts</a>
+<a href="#help">Shortcuts and troubleshooting</a>
+</div>
+</nav>
+</div>
+<div id="frame">
+<header><button id="menu" aria-controls="rail" aria-expanded="false">Contents</button><a href="#top">User guide</a><span id="breadcrumb"></span>
+<button id="print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1"/></svg>Print guide</button></header>
+<main id="content">
+<div class="intro">
+<div class="overline">Ansible project editor</div>
+<h1>Playbook Studio</h1>
+<p>Build a playbook, trace a variable across files and pause a run to see what happened. Start with a local example or jump straight to your workflow.</p>
+<div class="links"><a class="action primary" href="#install">Install Studio <span aria-hidden="true">→</span></a><a class="action" href="#first">Build your first playbook</a><a class="action" href="#review">Review a project</a></div>
+</div>
+<section id="tour" data-keywords="workspace explorer interface overview canvas settings" aria-labelledby="tour-heading">
+<h2 id="tour-heading">Find your way around</h2>
+<p>Open a project folder to work across its playbooks, inventory and variables. In the example below, the selected task waits for an SSH connection before the play checks a server’s disk space.</p>
+<div class="shots">
+<figure><a class="photo" href="images/workspace.png" aria-label="Enlarge screenshot of Server health check in the Explorer, task canvas and task inspector"><img width="1440" height="900" decoding="async" src="images/workspace.png" alt="Server health check in the Explorer, task canvas and task inspector"></a><figcaption>Select a file on the left, a task in the middle and its parameters on the right. Select any screenshot in this guide to enlarge it.</figcaption></figure></div>
+<table>
+<tr><th scope="col">Where to look</th><th scope="col">What you can do</th></tr>
+<tr><td><strong>Explorer → Files</strong></td><td>Open a file, jump between tabs, or manage files on disk. The highlighted row shows your location.</td></tr>
+<tr><td><strong>Explorer → Components</strong></td><td>Search for modules and drag them onto a playbook or shared task canvas.</td></tr>
+<tr><td><strong>Canvas</strong></td><td>Select a play, reorder its tasks, or group a sequence into a loop.</td></tr>
+<tr><td><strong>Task settings</strong></td><td>Change the name, arguments, conditions and registered result of the selected task.</td></tr>
+<tr><td><strong>Project tools</strong></td><td>Search inside files, diagnose problems, run a playbook, or review a change with your team.</td></tr>
+</table>
+<aside><strong>Following along?</strong> The screenshots use a copy of the bundled <code>workspace</code> folder. Make a working copy if you want to experiment freely. The server and firewall examples contain documentation addresses. Use the <a href="#first">local exercise</a> for your first run.</aside>
+</section>
+<section id="install" data-keywords="setup python dependencies Windows Linux WSL venv pip server port" aria-labelledby="install-heading">
+<h2 id="install-heading">Install and start Studio</h2>
+<p>Download and extract the project ZIP or clone the repository. Open the directory containing <code>server.py</code>, <code>requirements.txt</code> and <code>Start-Studio.cmd</code>. Use a current Python 3 installation with pip and virtual environment support. Editing and browsing the sample files work before you set up Ansible.</p>
+<h3>Windows</h3>
+<ol>
+<li>Open PowerShell in the extracted folder. Check that <code>python --version</code> reports Python 3. If Windows cannot find it, install Python 3 with the PATH option, then reopen PowerShell.</li>
+<li>Double-click <strong>Start-Studio.cmd</strong>. The first launch creates <code>.venv</code> and installs PyYAML, ruamel.yaml and Jinja2 from <code>requirements.txt</code>. Allow time for the package downloads.</li>
+<li>Keep the console open. Studio opens in your browser. If the browser stays closed, copy the complete session URL printed in the console, including its token. Keep that URL private.</li>
+</ol>
+<p>To start directly in the bundled examples from PowerShell, use the following command. Substitute your own project directory when ready.</p>
+<div class="codebox"><div>PowerShell<button type="button" class="copy">Copy</button></div><pre><code>.\Start-Studio.cmd --project ".\workspace"</code></pre></div>
+<h3>Linux or WSL</h3>
+<p>Open a terminal in the Studio directory. Use a separate Linux environment if you also launch Studio from Windows.</p>
+<div class="codebox"><div>Bash<button type="button" class="copy">Copy</button></div><pre><code>python3 -m venv .venv-linux
+.venv-linux/bin/python -m pip install -r requirements.txt
+.venv-linux/bin/python server.py --no-browser --port 0</code></pre></div>
+<p>Open the printed session URL in a browser that can reach the local server. To skip the chooser, append <code>--project ./workspace</code> to the last command. With <code>--port 0</code>, Studio picks a free local port each time.</p>
+<h3>Optional tools for execution and collaboration</h3>
+<p>Use a Linux control node or your default WSL distribution for <a href="#run">playbook runs</a>. The runtime needs Python 3, <code>ansible-playbook</code> and the project’s collections. Install <code>ansible-lint</code> there for linting. For example, on Linux or inside WSL you can use the same Linux virtual environment for Studio and Ansible.</p>
+<div class="codebox"><div>Bash · from the Studio directory<button type="button" class="copy">Copy</button></div><pre><code>source .venv-linux/bin/activate
+python -m pip install ansible-core ansible-lint
+ansible-playbook --version
+ansible-lint --version
+python server.py --no-browser --port 0</code></pre></div>
+<p>Choose <strong>Local PATH</strong> when starting Studio in that activated shell. When starting it from Windows, choose <strong>WSL (default distribution)</strong> and make sure the tools are on that distribution’s PATH. For Git operations, install Git where Studio runs and configure your Git identity and credentials.</p>
+<aside><strong>End a session</strong> by saving your drafts and pressing <strong>Ctrl+C</strong> in the server console. Open the new session URL after restarting. To read this guide offline, open <code>index.html</code> directly with its <code>images</code> folder beside it.</aside>
+</section>
+<section id="open" data-keywords="folder picker examples sample switch checkout" aria-labelledby="open-heading">
+<h2 id="open-heading">Open a project</h2>
+<ol>
+<li>In the startup dialog choose <strong>Examples</strong> and <strong>Open folder</strong>, or choose <strong>Cancel</strong> to stay in the sample workspace on a default launch.</li>
+<li>For your own project, select <strong>Open project</strong>. Paste the path to the folder containing the playbooks and inventory, then choose <strong>Go</strong>. You can also enter subfolders, go up one level, or use <strong>Browse…</strong> on Windows.</li>
+<li>Check the listed subfolders and YAML file count, then choose <strong>Open folder</strong>. Open the project root so Studio can find shared tasks, roles, inventories and variable files.</li>
+</ol>
+<div class="shots">
+<figure><a class="photo" href="images/open.png" aria-label="Enlarge screenshot of Open project dialog listing the example subfolders and folder controls"><img width="680" height="564" decoding="async" src="images/open.png" alt="Open project dialog listing the example subfolders and folder controls"></a><figcaption>The list shows folders. Choose a playbook from Explorer after opening the project.</figcaption></figure></div>
+<p>If Studio lists unsaved files before a switch, cancel and save the ones you need. <strong>Discard changes and open</strong> abandons the listed drafts. Other tabs keep their own project. <strong>Recent</strong> lists folders opened in the current session.</p>
+</section>
+<section id="first" data-keywords="tutorial hello world debug local greeting task parameters save YAML" aria-labelledby="first-heading">
+<h2 id="first-heading">Build your first playbook</h2>
+<p>Create a playbook that prints a greeting on the machine running Ansible. You can complete the editing steps without a runtime or a remote host.</p>
+<ol>
+<li>Select <strong>Playbooks</strong>, then the <strong>+</strong> beside the filename. Enter <code>hello.yml</code> and name the play <code>Local greeting</code>.</li>
+<li>Set <strong>Inventory hosts</strong> to <code>localhost</code> and <strong>Connection</strong> to <strong>Local</strong>. Choose <strong>Create</strong>.</li>
+<li>Open <strong>Components</strong>, search for <code>debug</code> and select <strong>Debug message</strong>. Check that the selected module is <code>ansible.builtin.debug</code>.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/new-playbook.png" aria-label="Enlarge screenshot of New playbook dialog filled in for localhost"><img width="480" height="462" decoding="async" src="images/new-playbook.png" alt="New playbook dialog filled in for localhost"></a><figcaption>Choose Local to run this play on the controller.</figcaption></figure>
+<figure><a class="photo" href="images/components.png" aria-label="Enlarge screenshot of Components search for the debug module in a new play"><img width="1440" height="900" decoding="async" src="images/components.png" alt="Components search for the debug module in a new play"></a><figcaption>Click a result to insert it or drag it to the desired position.</figcaption></figure></div>
+<ol start="4">
+<li>In the task settings enter <code>Say hello</code> for the task name. Set <code>msg</code> to <code>Hello from Studio</code>.</li>
+<li>Select <strong>YAML</strong> and compare the play, host and message with the preview. Close the preview and choose <strong>Save</strong> or press <strong>Ctrl+S</strong>.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/hello.png" aria-label="Enlarge screenshot of Say hello task and its message argument"><img width="1440" height="900" decoding="async" src="images/hello.png" alt="Say hello task and its message argument"></a><figcaption>The task name identifies the step in run output.</figcaption></figure>
+<figure><a class="photo" href="images/hello-yaml.png" aria-label="Enlarge screenshot of YAML preview of hello.yml with a local debug task"><img width="830" height="397" decoding="async" src="images/hello-yaml.png" alt="YAML preview of hello.yml with a local debug task"></a><figcaption>Copy or download the preview if you want a separate copy.</figcaption></figure></div>
+<h3>Check your result</h3>
+<p>Open <strong>Run</strong>, select <code>hello.yml</code> as the saved entry playbook and <strong>Localhost</strong> as inventory. Select <strong>Preview targets</strong> and verify one matched host. Select <strong>Run</strong> and expand the result for <strong>Say hello</strong>. Look for <code>Hello from Studio</code>. If the runtime is missing, follow <a href="#install">the execution setup</a>.</p>
+</section>
+<section id="files" data-keywords="folder tree rename move remove undo search navigation code completion YAML Jinja INI" aria-labelledby="files-heading">
+<h2 id="files-heading">Files and source</h2>
+<p>Use <strong>Ctrl+P</strong> or <strong>⌘P</strong> to find a file by path. The file type determines whether Studio opens a canvas, a form or the source editor. Select <strong>Source</strong> in Explorer to inspect the text behind a form. An amber dot marks a draft. Closing a tab keeps its draft in Explorer.</p>
+<h3>Create, move or remove a file</h3>
+<ol>
+<li>Select the destination folder and choose <strong>New file</strong>. Choose a type and enter a project-relative path such as <code>tasks/prepare.yml</code>. <strong>Create file</strong> writes the starter file and creates any missing parent folders.</li>
+<li>To move a saved file, select it and choose <strong>Rename / move</strong> or press <strong>F2</strong>. Enter the new path and choose <strong>Preview changes</strong>. Inspect the callers, affected drafts and paths inside the moved file. Resolve any callers Studio flags for manual changes before applying.</li>
+<li>To delete a saved editable file, choose <strong>Remove</strong>. Review the path and references in saved files and drafts, then confirm. The notification’s <strong>Undo</strong> restores the file if the path is available.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/new-file.png" aria-label="Enlarge screenshot of New file or folder type and project-relative path"><img width="480" height="338" decoding="async" src="images/new-file.png" alt="New file or folder type and project-relative path"></a><figcaption>Choose <strong>Task list</strong> for tasks to include in a play. Choose <strong>Playbook</strong> for a new entry point.</figcaption></figure>
+<figure><a class="photo" href="images/move.png" aria-label="Enlarge screenshot of Rename or move file with the destination field"><img width="700" height="341" decoding="async" src="images/move.png" alt="Rename or move file with the destination field"></a><figcaption>Applying a move also saves the linked drafts named in its preview.</figcaption></figure></div>
+<h3>Read and edit source</h3>
+<p>In YAML or Jinja, press <strong>Ctrl+Space</strong> for suggestions, <strong>F12</strong> to follow a definition, or <strong>Ctrl+G</strong> to jump to a line. Select the syntax status or <strong>Check file</strong> to investigate an issue. Use source mode for nested blocks, templates and other structures that the task form cannot edit.</p>
+<div class="shots">
+<figure><a class="photo" href="images/source.png" aria-label="Enlarge screenshot of Source editor showing a YAML playbook with syntax highlighting and line numbers"><img width="1440" height="900" decoding="async" src="images/source.png" alt="Source editor showing a YAML playbook with syntax highlighting and line numbers"></a><figcaption>Use <strong>Open canvas</strong> to return to a supported playbook or task list. Use <strong>Review &amp; save</strong> to inspect source edits before writing them.</figcaption></figure></div>
+</section>
+<section id="review" data-keywords="includes imports caller role extract multiple playbooks refactor search shared review" aria-labelledby="review-heading">
+<h2 id="review-heading">Trace and reuse tasks</h2>
+<h3>Understand a project someone sent you</h3>
+<ol>
+<li>Open <strong>Project tools → Files</strong>. Search for a task name, a module or a variable such as <code>minimum_free_mb</code>. Select a match to jump to the exact text. Search includes pending edits.</li>
+<li>Follow <strong>Opens from this file</strong> to inspect a referenced task list, role, template or handler. Use <strong>Called by</strong> to trace the path back to a playbook. <strong>Back</strong> returns to the previous location.</li>
+<li>Open <strong>Problems</strong> to review missing includes, unresolved variables and other findings. Inspect skipped files and runtime inputs before deciding how much of the project the scan covers.</li>
+</ol>
+<div class="shots">
+<figure><a class="photo" href="images/files.png" aria-label="Enlarge screenshot of Project tools Files view with the project file list and selected source line"><img width="1180" height="848" decoding="async" src="images/files.png" alt="Project tools Files view with the project file list and selected source line"></a><figcaption>Check the surrounding task and its caller before changing a shared definition.</figcaption></figure></div>
+<h3>Extract a reusable sequence</h3>
+<p>In a copy of <code>01-server-check.yml</code>, choose <strong>Extract</strong>. Set <strong>First task</strong> to the SSH wait and <strong>Last task</strong> to the facts step. Choose <strong>Task file</strong> and enter <code>tasks/prepare.yml</code>. To create a role instead, choose <strong>Role</strong> and enter a role name.</p>
+<div class="shots pair">
+<figure><a class="photo" href="images/extract.png" aria-label="Enlarge screenshot of Refactor controls for extracting the first two health check tasks"><img width="1180" height="848" decoding="async" src="images/extract.png" alt="Refactor controls for extracting the first two health check tasks"></a><figcaption><strong>Also include in</strong> lets you add the sequence to a second playbook. Check the target play number.</figcaption></figure>
+<figure><a class="photo" href="images/review-save.png" aria-label="Enlarge screenshot of Review source changes showing the caller and extracted task list"><img width="1180" height="848" decoding="async" src="images/review-save.png" alt="Review source changes showing the caller and extracted task list"></a><figcaption><strong>Preview extraction</strong> stages the related files for review. Check each diff and save the linked changes together.</figcaption></figure></div>
+<p>To edit the result, select the include and choose <strong>Open task canvas</strong>, or open the task file in Explorer. <strong>View callers</strong> lists the places that share its draft. Check paths to templates and files after moving a sequence. Run a calling playbook to exercise the shared tasks.</p>
+</section>
+<section id="tasks" data-keywords="parameters SSH play settings register delegate when loop conditional list script REST" aria-labelledby="tasks-heading">
+<h2 id="tasks-heading">Task settings and loops</h2>
+<p>Select the pencil beside the play name to edit targets, connection, variables and variable file paths. Add a play from the play selector when targets or connections change. Use <strong>Add task</strong> to append a module, or drag an existing step to reorder it.</p>
+<p>Choose <strong>Add parameter</strong> to supply a module argument. Use <strong>Task keywords</strong> for controls such as <code>register</code>, <code>when</code> or <code>delegate_to</code>. A registered result becomes available to later tasks. Keep the task that produces it ahead of any task that reads it.</p>
+<div class="shots">
+<figure><a class="photo" href="images/yaml.png" aria-label="Enlarge screenshot of Preview of the server health check with its task sequence and variables"><img width="830" height="782" decoding="async" src="images/yaml.png" alt="Preview of the server health check with its task sequence and variables"></a><figcaption><strong>YAML</strong> shows what Ansible will read. In a grouped loop, switch files to inspect the included tasks as well as the playbook.</figcaption></figure></div>
+<h3>Repeat only the enabled items</h3>
+<p>Open <code>05-conditional-loops.yml</code>. The play defines three sites. The first task collects the names of enabled sites, the second repeats a pair of tasks, and the final assertion compares the two lists.</p>
+<ol>
+<li>Select the first task and choose <strong>Loop</strong>. For one task, leave the first and last task the same. For a group, choose a consecutive range.</li>
+<li>Choose <strong>A list variable</strong> and use <code>sites</code>. Set <strong>Item name</strong> to <code>site</code> and <strong>Run only when</strong> to <code>site.enabled</code>. A condition is an expression, so enter it directly. Each nonempty line must be true.</li>
+<li>Choose <strong>Apply loop</strong>. For a group use <strong>Edit tasks</strong> to work inside it, then <strong>Back to play</strong>. Inspect the generated files in <strong>YAML</strong> before saving.</li>
+</ol>
+<div class="shots">
+<figure><a class="photo" href="images/loop.png" aria-label="Enlarge screenshot of Edit loop dialog with sites, site and the enabled condition"><img width="620" height="709" decoding="async" src="images/loop.png" alt="Edit loop dialog with sites, site and the enabled condition"></a><figcaption>For a literal list, choose <strong>A list I enter</strong> and supply one text item per line or a JSON array.</figcaption></figure></div>
+</section>
+<section id="catalogs" data-keywords="install module collection galaxy JSON check point mgmt gaia local library requirements AWX" aria-labelledby="catalogs-heading">
+<h2 id="catalogs-heading">Catalogs and dependencies</h2>
+<p>A catalog supplies names, descriptions and parameter forms. A project requirement records what the project needs. The Ansible control node or AWX execution environment must have those collections installed to execute the playbook.</p>
+<ol>
+<li>Open <strong>Catalogs</strong> in the top bar or Components sidebar. Compare the active version with the one your project uses.</li>
+<li>Choose <strong>Add catalog</strong>. Paste an Ansible collection index URL, use the Check Point shortcut, or select <strong>Catalog JSON file</strong> for a Studio schema such as <code>check_point.mgmt.json</code>.</li>
+<li>Choose <strong>Preview catalog</strong>. Check the collection ID, version, module count and any version being replaced. Confirm <strong>Add catalog</strong> or <strong>Replace catalog</strong>, then search for the module in <strong>Components</strong>.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/catalogs.png" aria-label="Enlarge screenshot of Active catalog list with versions, module counts and removal controls"><img width="680" height="544" decoding="async" src="images/catalogs.png" alt="Active catalog list with versions, module counts and removal controls"></a><figcaption><strong>Remove</strong> affects all your Studio projects. <strong>Restore</strong> brings back a bundled version. Keep the source of a custom catalog for reimport.</figcaption></figure>
+<figure><a class="photo" href="images/catalog-url.png" aria-label="Enlarge screenshot of Add catalog form with an Ansible collection documentation URL"><img width="680" height="460" decoding="async" src="images/catalog-url.png" alt="Add catalog form with an Ansible collection documentation URL"></a><figcaption>Online preview reads the documented release and verifies its Galaxy archive. Imported schemas are available offline.</figcaption></figure></div>
+<h3>Check Point example</h3>
+<p>The shortcut fills in the URL below. The latest release can change. Preview it each time you update. The Management catalog in this distribution is version 7.1.0 with 460 modules.</p>
+<div class="codebox"><div>Ansible collection index<button type="button" class="copy">Copy</button></div><pre><code>https://docs.ansible.com/projects/ansible/latest/collections/check_point/mgmt/index.html</code></pre></div>
+<p>Choose <strong>Check Point Management (HTTP API)</strong> for a management server or <strong>Check Point Gaia (HTTP API)</strong> for Gaia. These presets set the network OS and enable HTTPS certificate verification. In <code>02-management.yml</code>, inspect how <code>package_name</code> feeds the package query and <code>policy</code> holds the result.</p>
+<div class="shots">
+<figure><a class="photo" href="images/management.png" aria-label="Enlarge screenshot of Check Point package facts task with a registered policy result"><img width="1440" height="900" decoding="async" src="images/management.png" alt="Check Point package facts task with a registered policy result"></a><figcaption>Choose the target group and configure credentials in your environment before executing against a real system.</figcaption></figure></div>
+<h3>Update a shared library from a Galaxy archive</h3>
+<p>Choose <strong>Components → + Library → Browse archives</strong>. Select the collection’s <code>.tar.gz</code> file and choose <strong>Add library</strong>. Studio validates the archive and replaces the collection JSON in its <code>catalogs</code> folder for all projects. Open <strong>Catalogs</strong> to check the version. You can move the original archive after import.</p>
+<h3>Project-specific libraries</h3>
+<p>Use <strong>+ Library</strong> to add an extracted collection or custom module directory. Local paths are remembered per project and can override catalog metadata. If static documentation omits a dynamic argument, use <strong>Other…</strong> to enter it manually.</p>
+<div class="shots">
+<figure><a class="photo" href="images/dependencies.png" aria-label="Enlarge screenshot of Dependencies dialog listing detected and declared collections"><img width="580" height="692" decoding="async" src="images/dependencies.png" alt="Dependencies dialog listing detected and declared collections"></a><figcaption>Select the collections and optional version constraints, then choose <strong>Add to requirements</strong>. This writes the requirements file immediately.</figcaption></figure></div>
+<p>Studio prefers <code>collections/requirements.yml</code>. Check the path at the top of the dialog. For a project using that path, run the following in the intended Ansible environment from the project root.</p>
+<div class="codebox"><div>Bash<button type="button" class="copy">Copy</button></div><pre><code>ansible-galaxy collection install -r collections/requirements.yml</code></pre></div>
+</section>
+<section id="custom" data-keywords="Python Bash HTTP API uri session JSON authentication response stdout" aria-labelledby="custom-heading">
+<h2 id="custom-heading">Scripts and REST requests</h2>
+<h3>Pass a Python result to Bash</h3>
+<p>Under <strong>Components → Custom scripts</strong>, add a Python or Bash task. Paste the script, load a file, or drop it onto the canvas. Choose the execution target and check that its interpreter is available. Use <strong>Expand editor</strong> for longer code.</p>
+<div class="shots">
+<figure><a class="photo" href="images/scripts.png" aria-label="Enlarge screenshot of Python task in the Python to Bash sample with the script editor and result settings"><img width="1440" height="900" decoding="async" src="images/scripts.png" alt="Python task in the Python to Bash sample with the script editor and result settings"></a><figcaption>In <code>03-script-tasks.yml</code>, Python reads <code>WORKSHOP_NAME</code>. The Bash task receives <code>python_result.stdout</code> through its <code>MESSAGE</code> environment variable.</figcaption></figure></div>
+<h3>Use a REST response in another task</h3>
+<ol>
+<li>Add <strong>API → REST API</strong>. Set the method, URL, headers, body format and accepted status codes. Confirm <strong>Run on</strong> points to a machine that can reach the endpoint.</li>
+<li>Enter <code>response</code> in <strong>Save response as</strong>. Enable <strong>Include response text</strong> if you need the response body. Keep tokens in credentials or a vault and hide sensitive request and response data in job logs.</li>
+<li>In a later task choose <strong>Variable</strong>, search for <code>response.json</code> and select <strong>Pick field</strong>. Enter a path such as <code>items[0].name</code> and choose <strong>Insert field</strong>. Use <code>response.status</code> for the HTTP code.</li>
+</ol>
+<div class="shots">
+<figure><a class="photo" href="images/rest.png" aria-label="Enlarge screenshot of REST service status check with method, URL and response settings"><img width="1440" height="900" decoding="async" src="images/rest.png" alt="REST service status check with method, URL and response settings"></a><figcaption>Studio writes an <code>ansible.builtin.uri</code> task. The request happens during execution. The <code>04-rest-api.yml</code> sample expects a separate local test service on port 8765.</figcaption></figure></div>
+</section>
+<section id="variables" data-keywords="add edit remove rename variable definitions scope uses reference Jinja types" aria-labelledby="variables-heading">
+<h2 id="variables-heading">Create and change variables</h2>
+<p>Choose <strong>Manage variables</strong> to search by name, value, file or owner. From a task field choose <strong>Variable</strong> to insert a reference at the cursor or replace the field. The editor can display a plain name while the YAML preview shows the Jinja expression.</p>
+<div class="shots">
+<figure><a class="photo" href="images/variables.png" aria-label="Enlarge screenshot of Manage variables dialog showing scope, value status and definition locations"><img width="1140" height="810" decoding="async" src="images/variables.png" alt="Manage variables dialog showing scope, value status and definition locations"></a><figcaption>Filter by scope or value status. Include other targets and unloaded files to investigate a definition outside the current play.</figcaption></figure></div>
+<h3>Add a numeric threshold</h3>
+<ol>
+<li>Open <code>01-server-check.yml</code>. Choose <strong>Manage variables → New variable</strong> and enter <code>alert_threshold</code>.</li>
+<li>Choose <strong>Number</strong>, enter <code>2048</code> and select <strong>Play</strong> under <strong>Define in</strong>. Confirm that the owner is <strong>Server health check</strong>.</li>
+<li>Choose <strong>Add to draft</strong>. When creating a variable from a task field, <strong>Add and use</strong> also inserts the reference. Save the playbook to persist a play or task variable.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/new-variable.png" aria-label="Enlarge screenshot of New variable form with a numeric threshold of 2048"><img width="480" height="520" decoding="async" src="images/new-variable.png" alt="New variable form with a numeric threshold of 2048"></a><figcaption>Choose the type explicitly to keep a number or Boolean distinct from text.</figcaption></figure>
+<figure><a class="photo" href="images/variable-files.png" aria-label="Enlarge screenshot of Variable files editor listing definitions and the selected YAML file"><img width="1440" height="900" decoding="async" src="images/variable-files.png" alt="Variable files editor listing definitions and the selected YAML file"></a><figcaption>For a separate YAML file, choose <strong>Save file</strong>. For a file under <code>vars/</code>, include it in the play’s <code>vars_files</code> where needed.</figcaption></figure></div>
+<h3>Rename or remove a definition</h3>
+<p>Select a definition in <strong>Variable files</strong>, choose <strong>Edit</strong>, change its name and select <strong>Apply</strong>. Inspect the reference review by file. Check the marked pending edits and ambiguous references before confirming the rename.</p>
+<div class="shots">
+<figure><a class="photo" href="images/definitions.png" aria-label="Enlarge screenshot of Project tools Variables view grouping definitions by source"><img width="1180" height="848" decoding="async" src="images/definitions.png" alt="Project tools Variables view grouping definitions by source"></a><figcaption>Choose <strong>Find uses</strong> before removing a variable. Look for competing definitions in other scopes.</figcaption></figure></div>
+<p>In <strong>Project tools → Variables</strong>, select the definition and choose <strong>Remove variable…</strong>. Review the callers. Choose a replacement if existing tasks should use a different name. <strong>Review removal</strong> shows the proposed edits. If Studio can verify only some replacements, it keeps the original definition for the remaining callers.</p>
+</section>
+<section id="inventory" data-keywords="inventory YAML INI membership aliases SSH connection targets" aria-labelledby="inventory-heading">
+<h2 id="inventory-heading">Hosts and groups</h2>
+<p>Open <strong>Hosts</strong> or <strong>Groups</strong>, then select <code>inventories/lab.yml</code>. The sample separates the host alias <code>web01</code> from its connection address and puts it in <code>linux_servers</code>.</p>
+<ol>
+<li>In <strong>Hosts</strong>, select an alias to inspect its address, host variables and group membership. Use the add control to create a host, then set the address and any host-specific connection options.</li>
+<li>In <strong>Groups</strong>, select a group and review its hosts, child groups and shared variables. Choose <strong>Add variable</strong> for a setting that all group members should inherit.</li>
+<li>Save the inventory file. Use <strong>Run → Preview targets</strong> with the same inventory and playbook to confirm the intended aliases match.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/hosts.png" aria-label="Enlarge screenshot of Hosts editor with the lab inventory, aliases and host properties"><img width="1440" height="900" decoding="async" src="images/hosts.png" alt="Hosts editor with the lab inventory, aliases and host properties"></a><figcaption>A host alias is the name you can use in a play or host limit.</figcaption></figure>
+<figure><a class="photo" href="images/groups.png" aria-label="Enlarge screenshot of Groups editor showing inventory group members and variables"><img width="1440" height="900" decoding="async" src="images/groups.png" alt="Groups editor showing inventory group members and variables"></a><figcaption>Check membership and group variables together when a host receives an unexpected setting.</figcaption></figure></div>
+<p>For a static INI inventory, select it in <strong>Run</strong> and choose <strong>Edit inventory</strong>. Use the group picker to jump to a section, then <strong>Review &amp; save</strong>. <strong>Back to Run</strong> retains the selection. For an extensionless file outside the suggested paths, choose <strong>Enter a project inventory path</strong>. Use the original tools for dynamic inventories and encrypted files.</p>
+</section>
+<section id="effective" data-keywords="precedence overrides environment compare host extra vars launch inputs" aria-labelledby="effective-heading">
+<h2 id="effective-heading">Explain a value</h2>
+<p>Select <strong>Check free space threshold</strong> in <code>01-server-check.yml</code> and choose <strong>Explain variable value</strong>. Choose <code>inventories/lab.yml</code>, <code>web01</code> and <code>minimum_free_mb</code>. Select <strong>Explain value</strong>. The play defines <code>1024</code>. Click its source location to inspect the definition.</p>
+<div class="shots">
+<figure><a class="photo" href="images/effective.png" aria-label="Enlarge screenshot of Effective value for web01 showing 1024 from the play"><img width="1180" height="848" decoding="async" src="images/effective.png" alt="Effective value for web01 showing 1024 from the play"></a><figcaption>The same play variable is visible at the SSH wait step shown here. Switch <strong>Task</strong> to check a different point in the play.</figcaption></figure></div>
+<p>Choose <strong>Compare environments</strong> to see two contexts side by side. Pick inventory, host, caller and launch inputs independently. Choose <strong>Compare values</strong> after editing inputs. For lists and mappings, expand <strong>Changed fields</strong>.</p>
+<div class="shots">
+<figure><a class="photo" href="images/environments.png" aria-label="Enlarge screenshot of Baseline and comparison showing different service port values and their source locations"><img width="1180" height="848" decoding="async" src="images/environments.png" alt="Baseline and comparison showing different service port values and their source locations"></a><figcaption>In this separate two-inventory example, the same task sees <code>8080</code> in the lab and <code>443</code> in production. Follow each winning definition to learn why.</figcaption></figure></div>
+<p>A conditional assignment can have several possible values. If final extra variables are unavailable, select <strong>Unknown until launch</strong>. Inspect registered results and other runtime values at a <a href="#debug">breakpoint</a>.</p>
+</section>
+<section id="run" data-keywords="syntax check lint problems runtime WSL localhost preview targets tags limit history ansible-playbook" aria-labelledby="run-heading">
+<h2 id="run-heading">Validate and run</h2>
+<p>Use the bundled <code>05-conditional-loops.yml</code> for a local exercise. It runs on <code>localhost</code> and checks a list of example sites. Set up <a href="#install">the Ansible runtime</a> first. Review unfamiliar playbooks, plugins and configuration before letting Ansible load them.</p>
+<h3>Check the saved project</h3>
+<p>Open <strong>Project tools → Problems</strong>. Follow static findings to the indicated lines. Enter the names of variables supplied at launch if needed. Under <strong>Validate saved project</strong>, select the runtime, playbook and inventory, then choose <strong>Run syntax check and lint</strong>.</p>
+<div class="shots">
+<figure><a class="photo" href="images/problems.png" aria-label="Enlarge screenshot of Project problems and saved-project validation options"><img width="1180" height="848" decoding="async" src="images/problems.png" alt="Project problems and saved-project validation options"></a><figcaption>Static analysis can include drafts. Save your changes before checking or running their on-disk versions.</figcaption></figure></div>
+<h3>Preview and execute</h3>
+<ol>
+<li>Choose <strong>Run</strong> in the top bar. Select <strong>WSL (default distribution)</strong> on Windows or <strong>Local PATH</strong> in your Linux environment.</li>
+<li>Choose <code>05-conditional-loops.yml</code> and <strong>Localhost</strong>. Leave <strong>Host limit</strong> and <strong>Tags</strong> blank and use <code>{}</code> for <strong>Extra variables (JSON)</strong>.</li>
+<li>Choose <strong>Preview targets</strong>. Expand the play and confirm the single match is <code>localhost</code>. If the count is zero, check your inventory, host pattern and limit.</li>
+<li><strong>Check</strong> requests Ansible check mode. Module support varies. <strong>Run</strong> executes the saved tasks. For this sample, select <strong>Run</strong> and inspect the assertion at the end.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/run.png" aria-label="Enlarge screenshot of Run form with the loop example and Localhost selected"><img width="1180" height="848" decoding="async" src="images/run.png" alt="Run form with the loop example and Localhost selected"></a><figcaption>Check the saved entry, inventory and extra variables before launch.</figcaption></figure>
+<figure><a class="photo" href="images/targets.png" aria-label="Enlarge screenshot of Successful target preview showing one matched host"><img width="1180" height="848" decoding="async" src="images/targets.png" alt="Successful target preview showing one matched host"></a><figcaption>A successful preview establishes which hosts match. The next step executes the play.</figcaption></figure></div>
+<div class="shots">
+<figure><a class="photo" href="images/results.png" aria-label="Enlarge screenshot of Successful local playbook run with task outcomes and run history"><img width="1180" height="848" decoding="async" src="images/results.png" alt="Successful local playbook run with task outcomes and run history"></a><figcaption>The expected sites are <strong>Headquarters</strong> and <strong>Branch 2</strong>. Branch 1 is disabled. Expand the play or scroll through events to find the final assertion.</figcaption></figure></div>
+</section>
+<section id="debug" data-keywords="watch variables F9 pause rerun events historical source logs failed unreachable troubleshooting" aria-labelledby="debug-heading">
+<h2 id="debug-heading">Breakpoints and failures</h2>
+<h3>Pause before a task</h3>
+<ol>
+<li>Select the first task in the saved loop example and choose <strong>Set task breakpoint</strong>, or place the cursor inside its source and press <strong>F9</strong>.</li>
+<li>Under <strong>Run → Task breakpoints</strong>, set <strong>Only pause for host</strong> to <code>localhost</code> and <strong>Watch variables</strong> to <code>sites, selected_sites</code>. Confirm the breakpoint and check the playbook and inventory.</li>
+<li>Choose <strong>Run with breakpoints</strong> for this example. The stop occurs before dispatch, condition evaluation and loop expansion. Look at the site list and the initially empty <code>selected_sites</code>.</li>
+<li>Choose <strong>Continue task</strong> to proceed or <strong>Cancel</strong> to end the job. If another tool is open, use the <strong>Inspect pause</strong> notification.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/breakpoints.png" aria-label="Enlarge screenshot of Host and variable watch settings for a task breakpoint"><img width="1180" height="848" decoding="async" src="images/breakpoints.png" alt="Host and variable watch settings for a task breakpoint"></a><figcaption>Breakpoints belong to this browser tab. Review the task location again after changing the saved source.</figcaption></figure>
+<figure><a class="photo" href="images/paused.png" aria-label="Enlarge screenshot of Local execution paused before dispatch with watched values"><img width="1180" height="848" decoding="async" src="images/paused.png" alt="Local execution paused before dispatch with watched values"></a><figcaption>A protected value is hidden. An undefined value has no available assignment at this stop.</figcaption></figure></div>
+<h3>Investigate a failed run</h3>
+<p>Choose <strong>Debug and pause on failure</strong> to execute with failure inspection. Filter task events by host or outcome, expand the failed event and check its message, return code and stderr. For a loop, inspect the failed items. Follow registered results back to the producing task.</p>
+<p><strong>Open task source</strong> shows the recorded revision when available. Choose <strong>Compare with current saved source</strong> before editing. For one host, select <strong>Rerun entry playbook</strong> and inspect the revision preview. <strong>Run current saved sources</strong> starts a new job from the current files. Local history belongs to the running server.</p>
+</section>
+<section id="tests" data-keywords="tests assertion verification saved cases pipelines GitLab CI GitHub Actions" aria-labelledby="tests-heading">
+<h2 id="tests-heading">Regression cases and CI</h2>
+<p>Open <strong>Project tools → Tests</strong> and expand <strong>New regression case</strong>. A case combines a playbook, an isolated inventory, input variables and an assertion you expect to hold after execution.</p>
+<ol>
+<li>Enter <code>enabled-sites</code>, choose <code>05-conditional-loops.yml</code> and keep the local test inventory. Use <code>{}</code> for input variables.</li>
+<li>Enter <code>reported_sites == selected_sites</code> under <strong>Expected assertion</strong>. This checks that the reporting tasks processed the sites collected in the first step.</li>
+<li>Optionally choose a GitLab CI job or GitHub Actions workflow. Select <strong>Preview case files</strong> and review the command, inventory, assertions and any CI edits.</li>
+<li>Choose <strong>Save reviewed case</strong>. Expand the case and select <strong>Run case</strong>. Open a failing assertion to inspect its source.</li>
+</ol>
+<div class="shots">
+<figure><a class="photo" href="images/tests.png" aria-label="Enlarge screenshot of New regression case with a localhost inventory and an assertion comparing the site lists"><img width="1180" height="848" decoding="async" src="images/tests.png" alt="New regression case with a localhost inventory and an assertion comparing the site lists"></a><figcaption>Files live under <code>tests/studio/</code> in the chosen project. The saved case also provides a command for running the same check outside Studio.</figcaption></figure></div>
+</section>
+<section id="git" data-keywords="clone branch checkout stage push fetch incoming merge conflict" aria-labelledby="git-heading">
+<h2 id="git-heading">Review and commit with Git</h2>
+<p>Open <strong>Project tools → Git</strong> in a Git checkout. To start from a remote, expand <strong>Clone a repository</strong>, enter its HTTPS or SSH URL and a new destination folder, then choose <strong>Clone</strong>. Studio uses your local Git credentials.</p>
+<ol>
+<li>Choose <strong>Fetch</strong>. Select <strong>Preview incoming commits</strong> to compare your branch with its upstream or a specified commit. Inspect the affected paths.</li>
+<li>If the branch is behind, <strong>Fast-forward branch</strong> brings in the reviewed commit. When histories diverge, compare the common ancestor, local and incoming versions. Resolve each conflict and review the result before <strong>Merge reviewed changes</strong>. Use <strong>Defer update</strong> to return later.</li>
+<li>Create or switch to your working branch. Save your changes in Studio. In <strong>Compare</strong>, choose <strong>Working tree vs HEAD</strong>, <strong>Staged changes</strong> or <strong>Branch vs base</strong>. Select a path to inspect the diff.</li>
+<li>Select the intended files and choose <strong>Stage selected files</strong>. Choose <strong>Review staged commit</strong>, check the staged diffs, enter a commit message and choose <strong>Commit staged files</strong>. Use <strong>Push current branch</strong> when ready to publish.</li>
+</ol>
+<div class="shots">
+<figure><a class="photo" href="images/git.png" aria-label="Enlarge screenshot of Git working tree showing the change to minimum_free_mb"><img width="1180" height="848" decoding="async" src="images/git.png" alt="Git working tree showing the change to minimum_free_mb"></a><figcaption>In this temporary checkout, the threshold changes from <code>1024</code> to <code>2048</code>. Check both the file list and the diff before staging.</figcaption></figure></div>
+<p>If an external edit blocks a save, select the file under <strong>Unsaved drafts</strong>. Compare the disk changes with your draft, edit the reconciled text, choose <strong>Use reconciled draft</strong> and review the resulting changes.</p>
+</section>
+<section id="providers" data-keywords="connection token repository pull request merge request approvals discussions threads CI pipelines" aria-labelledby="providers-heading">
+<h2 id="providers-heading">GitHub and GitLab</h2>
+<p>Open the provider in <strong>Project tools</strong>. Enter the service URL and an access token with permissions for your intended actions, then choose <strong>Connect</strong>. Enter the repository as <code>namespace/project</code> and choose <strong>Open repository</strong>. Select a request, open it by number or create one from the relevant branches.</p>
+<div class="shots pair">
+<figure><a class="photo" href="images/github.png" aria-label="Enlarge screenshot of GitHub connection settings in Project tools"><img width="1180" height="848" decoding="async" src="images/github.png" alt="GitHub connection settings in Project tools"></a><figcaption>GitHub.com uses <code>https://api.github.com</code>. For GitHub Enterprise, use the REST API base.</figcaption></figure>
+<figure><a class="photo" href="images/gitlab.png" aria-label="Enlarge screenshot of GitLab connection settings in Project tools"><img width="1180" height="848" decoding="async" src="images/gitlab.png" alt="GitLab connection settings in Project tools"></a><figcaption>Use <code>https://gitlab.com</code> or your self-managed GitLab service URL.</figcaption></figure></div>
+<aside><strong>About the service screenshots</strong> — The populated GitHub, GitLab and AWX examples use Studio’s local demonstration services. Replace the example addresses, project names and IDs with your own. The service URL and token live in the tab’s memory. Use <strong>Disconnect</strong> to clear the connection.</aside>
+<h3>GitHub pull requests</h3>
+<p>Open <strong>Review threads</strong>. Start with <strong>Outstanding</strong>. Expand a thread, inspect the original diff and follow <strong>Open original source</strong> to see the lines as reviewed. Reply, resolve or reopen the conversation as appropriate. Review required checks and Actions failures before submitting your review.</p>
+<div class="shots">
+<figure><a class="photo" href="images/github-threads.png" aria-label="Enlarge screenshot of GitHub review threads and an expanded conversation"><img width="1180" height="848" decoding="async" src="images/github-threads.png" alt="GitHub review threads and an expanded conversation"></a><figcaption>An outdated thread may still need a reply. After a push, use <strong>Review updated pull request</strong> to inspect the new revision.</figcaption></figure></div>
+<h3>GitLab merge requests</h3>
+<p>Expand <strong>Reviewers and approvals</strong>. Check assigned reviewers and outstanding rules. Use <strong>Find project members</strong> or request by exact username. Open a pipeline and select a failed job for its trace. Follow <strong>Open failed assertion</strong> when available.</p>
+<div class="shots">
+<figure><a class="photo" href="images/gitlab-review.png" aria-label="Enlarge screenshot of GitLab approval rules showing the remaining approval and eligible reviewers"><img width="1180" height="848" decoding="async" src="images/gitlab-review.png" alt="GitLab approval rules showing the remaining approval and eligible reviewers"></a><figcaption>Check the commit beside <strong>Approve displayed commit</strong>. If the head changes, open the updated request and review its changes first.</figcaption></figure></div>
+</section>
+<section id="impact" data-keywords="shared code review change impact findings compare base head callers workspace" aria-labelledby="impact-heading">
+<h2 id="impact-heading">Inspect a reviewed commit</h2>
+<p>Choose <strong>Open reviewed workspace</strong> on a pull or merge request. The read-only workspace lets you follow includes, roles and templates at the reviewed commit, including files absent from the diff. Choose <strong>Review problems</strong> and select a finding to jump to its line.</p>
+<ol>
+<li>Open <strong>Change impact</strong>. Compare introduced, resolved and existing findings. <strong>Unverified</strong> marks a result whose status depends on unavailable source or runtime information.</li>
+<li>Under <strong>Trace callers of</strong>, choose a changed file. Expand <strong>Caller chain</strong> to find affected playbooks and regression cases.</li>
+<li>Use <strong>Compare file</strong> under <strong>Changed files</strong> or <strong>Compare locations</strong> on a finding to inspect both revisions. Check the request head again after a push.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/impact.png" aria-label="Enlarge screenshot of Change impact for a shared task with affected callers and introduced and resolved findings"><img width="1180" height="848" decoding="async" src="images/impact.png" alt="Change impact for a shared task with affected callers and introduced and resolved findings"></a><figcaption>The example traces a change in <code>tasks/shared.yml</code> to its calling playbook and regression case.</figcaption></figure>
+<figure><a class="photo" href="images/comparison.png" aria-label="Enlarge screenshot of Read-only base and head source for a changed task"><img width="1180" height="848" decoding="async" src="images/comparison.png" alt="Read-only base and head source for a changed task"></a><figcaption>Compare <code>old_port</code> with <code>missing_port</code>. <strong>Return to checkout</strong> restores the local editor and its drafts.</figcaption></figure></div>
+</section>
+<section id="awx" data-keywords="controller workflow template sync survey revision job ID execution environment compare" aria-labelledby="awx-heading">
+<h2 id="awx-heading">Launch and compare AWX jobs</h2>
+<p>Open <strong>Project tools → AWX</strong>. Connect with the controller’s HTTPS service URL and access token. Choose <strong>Job templates</strong> and select a template. Inspect its playbook, inventory, execution environment and synced Git revision.</p>
+<div class="shots">
+<figure><a class="photo" href="images/awx.png" aria-label="Enlarge screenshot of AWX service URL, access token and Connect button"><img width="1180" height="848" decoding="async" src="images/awx.png" alt="AWX service URL, access token and Connect button"></a><figcaption>Use your controller’s service URL. The available template and job actions depend on account permissions.</figcaption></figure></div>
+<h3>Launch the code you reviewed</h3>
+<ol>
+<li>In a GitHub or GitLab review, choose <strong>Use reviewed commit in AWX</strong>. Select the job template and compare the source repository and full commit with the controller’s version.</li>
+<li>If needed, choose <strong>Sync AWX project</strong>, then <strong>Refresh sync</strong>. <strong>Request the reviewed commit by SHA</strong> is available when the repositories match, the project allows branch overrides and the template prompts for the branch.</li>
+<li>Review any mismatch or uncertainty. Complete the survey and launch prompts. Choose <strong>Launch AWX job</strong> when the intended revision and targets are confirmed.</li>
+</ol>
+<div class="shots pair">
+<figure><a class="photo" href="images/awx-template.png" aria-label="Enlarge screenshot of AWX template comparison showing a different synced revision"><img width="1180" height="848" decoding="async" src="images/awx-template.png" alt="AWX template comparison showing a different synced revision"></a><figcaption>Check the revision before selecting a launch option.</figcaption></figure>
+<figure><a class="photo" href="images/awx-job.png" aria-label="Enlarge screenshot of AWX job with the requested and actual revisions and recorded events"><img width="1180" height="848" decoding="async" src="images/awx-job.png" alt="AWX job with the requested and actual revisions and recorded events"></a><figcaption>Under <strong>Jobs</strong>, use <strong>Existing job ID → Open job</strong> to revisit a run. Check the final reported revision after the job finishes.</figcaption></figure></div>
+<h3>Investigate differences</h3>
+<p>Expand failed events and choose <strong>Load AWX event details</strong> if needed. Open the recorded source line when available. In <strong>Workflow runs</strong>, follow success or failure branches to the underlying child jobs or nested workflows.</p>
+<p>To compare runs, open a local playbook result under <strong>Run</strong>, choose <strong>Compare with AWX job</strong> and enter its job ID. Inspect the first difference for each host. Check the inventories, revisions and execution environments before attributing a difference to code. Load more AWX events if the history is partial.</p>
+</section>
+<section id="recovery" data-keywords="backup checkpoints undo autosave crash restore pending changes" aria-labelledby="recovery-heading">
+<h2 id="recovery-heading">Save and recover drafts</h2>
+<p><strong>Save</strong> writes a playbook and its linked task files. <strong>Save file</strong> writes the selected data file. For source changes use <strong>Review &amp; save</strong> to inspect the diff and the files saved together. A local recovery checkpoint lets you reopen unfinished work after a reload or restart.</p>
+<div class="shots">
+<figure><a class="photo" href="images/recovery.png" aria-label="Enlarge screenshot of Draft recovery dialog with a checkpoint time and Back up now"><img width="680" height="256" decoding="async" src="images/recovery.png" alt="Draft recovery dialog with a checkpoint time and Back up now"></a><figcaption>Choose <strong>Back up now</strong> to capture the current tab. Check the status for files that could not be included.</figcaption></figure></div>
+<ol>
+<li>Reopen the same project and choose <strong>Draft recovery</strong> in Explorer or <strong>Project tools → Files</strong>. Locate the checkpoint by time and file names.</li>
+<li>If a file changed on disk, compare the original, the current file and the recovered version. Edit the recovered text to keep both sets of changes.</li>
+<li>Choose <strong>Restore selected drafts</strong> and inspect the reopened files. Review and save the changes you want on disk.</li>
+</ol>
+<p>Recovery data and local preferences live in the user’s <code>.ansible-editor</code> directory by default. <code>ANSIBLE_EDITOR_CONFIG_DIR</code> overrides that directory.</p>
+</section>
+<section id="help" data-keywords="keyboard error startup port missing modules troubleshooting installation" aria-labelledby="help-heading">
+<h2 id="help-heading">Shortcuts and troubleshooting</h2>
+<table>
+<tr><th scope="col">Shortcut</th><th scope="col">Where to use it</th></tr>
+<tr><td><strong>Ctrl+P</strong> or <strong>⌘P</strong></td><td>Find an editable file in Explorer.</td></tr>
+<tr><td><strong>F2</strong></td><td>Rename or move the focused file.</td></tr>
+<tr><td><strong>Ctrl+S</strong></td><td>Save the active work or open its save review.</td></tr>
+<tr><td><strong>Ctrl+Space</strong></td><td>Suggest a module, parameter, choice or Jinja variable in source.</td></tr>
+<tr><td><strong>Ctrl+G</strong></td><td>Jump to a source line or a position such as <code>12:5</code>.</td></tr>
+<tr><td><strong>F12</strong></td><td>Follow a definition in source.</td></tr>
+<tr><td><strong>F9</strong></td><td>Set a breakpoint inside a saved task.</td></tr>
+<tr><td><strong>Esc</strong></td><td>Close a dialog or enlarged guide screenshot.</td></tr>
+</table>
+<h3>When something goes wrong</h3>
+<table>
+<tr><th scope="col">Symptom</th><th scope="col">What to check</th></tr>
+<tr><td>Studio closes during setup</td><td>Run <code>python --version</code> in the project directory. Verify Python is on PATH, virtual environments are available and pip can reach the package source. Rerun the launcher and read the first error.</td></tr>
+<tr><td>Browser reports an invalid session</td><td>Keep the server running and open the complete URL from its current console. Each restart creates a new session.</td></tr>
+<tr><td>The wrong files are listed</td><td>Use <strong>Open project</strong> and open the project root. Look for its inventory, roles and included files in Explorer.</td></tr>
+<tr><td>A task is visible but execution cannot resolve it</td><td>Compare the catalog version, project requirements and installed collections in the selected runtime or AWX execution environment.</td></tr>
+<tr><td>The play matched zero hosts</td><td>Check the target group, selected inventory, host aliases and limit. Choose <strong>Preview targets</strong> again.</td></tr>
+<tr><td>The result differs from the editor</td><td>Check pending drafts, saved source revisions, launch variables and the revision reported by AWX.</td></tr>
+<tr><td>Source or output is unavailable</td><td>Look for protected content, encrypted files, unsupported syntax or a skipped-file notice. Review original files with the appropriate project tools.</td></tr>
+<tr><td>A file changed before saving</td><td>Use <strong>Git → Unsaved drafts</strong> to reconcile the external change. Generate a fresh preview for moves and refactors.</td></tr>
+</table>
+</section>
+<footer><span>Playbook Studio · User guide</span><a href="#top">Back to top ↑</a></footer>
+</main></div>
+<dialog id="viewer" aria-labelledby="caption">
+<div class="viewerbar"><span id="caption"></span><button id="zoom">Actual size</button><button id="close" autofocus>Close</button></div>
+<div id="screen" tabindex="0"><img id="full" alt=""></div>
+</dialog>
+<script>
+const byId = id => document.getElementById(id);
+const rail = byId('rail');
+const menu = byId('menu');
+const search = byId('query');
+const links = [...document.querySelectorAll('#chapters a')];
+const topics = links.map(link => byId(link.hash.slice(1)));
+const index = topics.map(topic => (topic.innerText + ' ' + topic.dataset.keywords).toLowerCase());
+function toggleMenu(open) {
+  rail.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+}
+menu.onclick = () => {
+  toggleMenu(!rail.classList.contains('open'));
+  if (rail.classList.contains('open')) search.focus();
+};
+function filterTopics() {
+  const words = search.value.toLowerCase().trim().split(/\s+/);
+  links.forEach((link, i) => { link.hidden = !words.every(word => index[i].includes(word)); });
+  for (const group of document.querySelectorAll('#chapters div')) {
+    group.hidden = !group.querySelector('a:not([hidden])');
+  }
+  const count = links.filter(link => !link.hidden).length;
+  byId('matches').textContent = search.value.trim() ? count ? count + (count === 1 ? ' topic' : ' topics') : 'No matches. Try a shorter term.' : '';
+}
+search.oninput = filterTopics;
+search.onkeydown = event => {
+  if (event.key === 'Enter') {
+    const result = links.find(link => !link.hidden);
+    if (result) { search.blur(); result.click(); }
+  }
+};
+document.addEventListener('click', event => {
+  if (event.target.closest('#rail a')) {
+    search.value = '';
+    filterTopics();
+  }
+  if (!event.target.closest('#rail, #menu') || event.target.closest('#rail a')) toggleMenu(false);
+});
+let previous = -1;
+function markTopic() {
+  let current = 0;
+  topics.forEach((section, i) => { if (section.getBoundingClientRect().top <= 106) current = i; });
+  if (window.innerHeight + scrollY >= document.body.scrollHeight - 2) current = topics.length - 1;
+  if (current === previous) return;
+  links[previous]?.removeAttribute('aria-current');
+  const link = links[current];
+  link.setAttribute('aria-current','location');
+  byId('breadcrumb').textContent = link.textContent;
+  previous = current;
+  if (!search.value && document.activeElement !== search) {
+    const nav = byId('chapters');
+    const box = link.getBoundingClientRect();
+    if (box.top < nav.getBoundingClientRect().top || box.bottom > innerHeight) {
+      nav.scrollTop += box.top - innerHeight / 2;
+    }
+  }
+}
+window.addEventListener('scroll', markTopic, {passive:true});
+window.addEventListener('load', markTopic);
+markTopic();
+byId('print').onclick = () => window.print();
+for (const control of document.querySelectorAll('.copy')) {
+  control.onclick = async () => {
+    const code = control.closest('.codebox').querySelector('code');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      control.textContent = 'Copied';
+    } catch {
+      const selection = getSelection();
+      selection.selectAllChildren(code);
+      control.textContent = 'Selected · use Ctrl+C';
+    }
+    setTimeout(() => { control.textContent = 'Copy'; }, 2500);
+  };
+}
+const viewer = byId('viewer');
+const screenBox = byId('screen');
+const full = byId('full');
+function zoom(large) {
+  screenBox.classList.toggle('big', large);
+  byId('zoom').textContent = large ? 'Fit' : 'Actual size';
+  screenBox.scrollTo(0,0);
+}
+for (const photo of document.querySelectorAll('.photo')) {
+  photo.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || !viewer.showModal) return;
+    event.preventDefault();
+    full.src = photo.href;
+    full.alt = photo.querySelector('img').alt;
+    byId('caption').textContent = full.alt;
+    zoom(false);
+    viewer.showModal();
+  };
+}
+byId('zoom').onclick = full.onclick = () => zoom(!screenBox.classList.contains('big'));
+byId('close').onclick = () => viewer.close();
+viewer.onclick = event => { if (event.target === viewer) viewer.close(); };
+document.addEventListener('keydown', event => {
+  if (viewer.open || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === '/' && event.target !== search) {
+    event.preventDefault();
+    if (menu.offsetWidth) toggleMenu(true);
+    search.focus();
+    search.select();
+  }
+  if (event.key === 'Escape') {
+    search.value = '';
+    filterTopics();
+    toggleMenu(false);
+    if (menu.offsetWidth) menu.focus();
+    else search.blur();
+  }
+});
+</script>
+</body>
+</html>

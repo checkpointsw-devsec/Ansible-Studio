@@ -34,5 +34,3 @@
 #var-json-parent { font:600 13px var(--mono); color:#125f57; overflow-wrap:anywhere; }
 #var-json-key { flex:1 1 175px; min-width:90px; font-family:var(--mono); }
 #var-json-error { width:100%; font-size:12px; margin:0; }
-@media(max-width:580px) { #var-json-path { padding:9px 15px; gap:6px; } }
-

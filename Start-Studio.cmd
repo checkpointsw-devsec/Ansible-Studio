@@ -7,7 +7,7 @@ if not exist "%PY%" (
   python -m venv .venv
   if errorlevel 1 goto failed
 )
-"%PY%" -B -c "import yaml, ruamel.yaml" >nul 2>nul
+"%PY%" -B -c "import yaml, ruamel.yaml, jinja2" >nul 2>nul
 if errorlevel 1 (
   "%PY%" -m pip install -r requirements.txt
   if errorlevel 1 goto failed

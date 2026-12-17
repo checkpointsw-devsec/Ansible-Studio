@@ -1,8 +1,8 @@
 # Playbook Studio
 
-Playbook Studio is a local web editor for Ansible playbooks. Drag components into a play, fill in parameters, preview the YAML and save it to a project of your choice. The server listens on the loopback interface and has no playbook runner, SSH client or connection to AWX.
+Playbook Studio is a local web editor for Ansible projects. Build playbooks on the canvas, follow tasks and roles across files, review changes, and debug a run. The server listens on the loopback interface. **Project tools** provides the source editor, variable analysis, local and WSL execution, Git review, and connections to AWX, GitLab, and GitHub. [Developer tools guide](docs/developer-tools.md)
 
-![Playbook Studio showing the component library, task canvas and task settings](docs/studio.png)
+![Playbook Studio with the project file tree, open playbook tabs, task canvas and settings](docs/studio.png)
 
 ## Start on Windows
 
@@ -20,14 +20,35 @@ To open a specific folder in PowerShell, run this from the Studio folder.
 .\Start-Studio.cmd --project "C:\projects\my-playbooks"
 ```
 
+## Review and debug a project
+
+Set a breakpoint from a saved task’s canvas or press **F9** in its source. In **Project tools → Run → Task breakpoints**, choose a host and watch variables, then start a check or run. Studio pauses before dispatching that task to the selected host.
+
+In **Run**, open a local playbook run and choose **Compare with AWX job**. Enter an AWX job ID to find the first host task that behaved differently and open each run’s source at its recorded revision.
+
+Choose **Project tools → Effective value → Compare environments** to compare a variable at one task across two inventories, hosts, or calling contexts. Each side links to the winning definition and lists the definitions it overrides.
+
+In a GitHub pull request or GitLab merge request, **Change impact** compares findings at the merge base and reviewed head. Select a changed file to trace its calling playbooks and regression cases.
+
+## Work with project files
+
+The **Files** tab in the Explorer shows the project folder tree. Select a playbook or shared task list to open its canvas, a variable file or YAML inventory to open its form, or a Jinja template or static INI inventory to edit its source. Use **Source** for the YAML behind a form. **Ctrl+P** (**⌘P** on Mac) finds an editable file by path. To search inside files for a task, module, or variable, open **Project tools → Files**. Open file tabs let you return to a draft. An amber dot marks a file with unsaved edits.
+
+- Select a folder and choose **New file**. Pick a playbook, task list, variable file, inventory, Jinja template, plain YAML file, or folder. **Create file** writes the starter file and opens it. Studio creates any missing parent folders.
+- In the source editor, press **Ctrl+Space** for modules, arguments, choices, or Jinja variables. **F12** opens a definition. Click the syntax status or **Check file** to inspect diagnostics at the affected lines.
+- Select a saved YAML file, Jinja template or static INI inventory and choose **Rename / move**, or focus the file and press **F2**. Enter the new project-relative path. Review the callers, paths inside the moved file, and affected drafts before applying the move.
+- Select a saved editable file and choose **Remove** to review its path and known references in saved files and open drafts. Confirming removes it from disk. **Undo** in the notification restores its contents if the path is available. Studio keeps the eight most recent removals for the current project session.
+- Use the arrow keys to navigate the tree and **Enter** to open a file. Closing an editor tab keeps its unsaved draft in the tree.
+- Use **Components** in the sidebar to insert or drag tasks. **Run** opens execution tools. Narrow windows keep the desktop workspace and scroll horizontally.
+
 ## Build a playbook
 
 1. Use **+** beside the filename to create a playbook. Enter a relative YAML name and the hosts or inventory group. New plays start with fact gathering disabled.
 2. Select **SSH** for a server play. For Check Point, choose **Check Point Management (HTTP API)** for a management server or **Check Point Gaia (HTTP API)** for a Gaia machine. The presets enable HTTPS with certificate validation and set `ansible_network_os` to `check_point.mgmt.checkpoint` or `check_point.gaia.checkpoint`, respectively. Use the play dropdown to add a second play when the connection or target should change.
-3. Filter **Components**, then drag a module into position or click it to insert it after the selection. Hover below a task and choose **+** to insert there. **Add task** searches all components and appends a task. Drag steps to reorder them or use the arrow buttons.
+3. Open **Components** in the Explorer and filter the list, then drag a module into position or click it to insert it after the selection. Hover below a task and choose **+** to insert there. **Add task** searches all components and appends a task. Drag steps to reorder them or use the arrow buttons.
 4. Configure the selected task. **Add parameter** uses the module schema. Enter simple string lists one item per line. Structured fields accept JSON or a Jinja expression. The **Task keywords** menu adds `register`, `when`, `loop`, `delegate_to` and other task controls.
-5. The pencil beside the play name edits hosts, connection, variables and variable file paths. Enter variable file paths one per line. Use **Variable** beside a field to choose a reference. A warning on a task indicates a possible reference to a result registered later in the same play.
-6. **YAML** previews the full document and lets you copy or download it. **Save** or Ctrl+S writes the playbook. If the file changed on disk, download a copy and reopen the project to reconcile the edits.
+5. The pencil beside the play name edits hosts, connection, variables and variable file paths. Use **Variable** beside a task field to choose an existing reference or create one. **Manage variables** in the navigation bar opens the same definitions without selecting a field. A warning on a task indicates a possible reference to a result registered later in the same play.
+6. **YAML** previews the full document and lets you copy or download it. **Save** or Ctrl+S writes the playbook. If the file changed on disk, use **Project tools → Git → Unsaved drafts** to compare and reconcile your edits.
 
 The component groups start collapsed in this order.
 
@@ -102,11 +123,31 @@ Open [03-script-tasks.yml](workspace/03-script-tasks.yml) for an example that ru
 
 ## Variables, hosts and groups
 
-Choose a project folder containing your playbooks, `inventories/`, `group_vars/`, `host_vars/` or `vars/`. The top navigation switches between four editors. The filename in the header identifies the current file. Use **+** beside the filename to create a new YAML file.
+Choose **Manage variables** in the navigation bar to work with definitions from the open playbook and the project's static inventories and variable files. Search by variable name, owner, or filename. If a host and a group define the same name, each appears on its own row. Select a row to change its value, or choose **Open definition** to work in the source editor. To search across other playbooks, task lists, and roles, open **Project tools → Variables**.
+
+![Manage variables showing separate play, host and group definitions of deployment_stage](docs/variable-manager.png)
+
+### Add a variable
+
+1. Choose **Manage variables → New variable**. From a task field, choose **Variable → New variable**. If you're already editing a host or group, its **Add variable** button opens the same form with that owner selected.
+2. Enter a name and a value. Text is the default. Choose **Number** or **Boolean** for a number or flag. For a simple **List**, enter one text item per line.
+3. Under **Define in**, select the destination. The form shows its owner and file.
+4. Choose **Add to draft** to review before saving. From a task field, **Add and use** also inserts the reference.
+
+| Where the value belongs | Choose |
+| --- | --- |
+| All tasks in one play | **Play**, then the play name |
+| One task | **Task**, then the task name |
+| One host or inventory group | **Inventory host** or **Inventory group**, then the alias and inventory |
+| A reusable YAML file | **Variable file**, then an existing or new file. For a file under `vars/`, choose **Include this file in the current play** to add it to `vars_files`. |
+
+When you start from a task field, the play and task choices use that field's context. **Save file** writes the destination data file, including its pending edits. Use **Save** in Playbooks for changes to a play, task, or file include.
+
+For example, to give one host a numeric `service_port`, enter `service_port`, select **Number**, enter `8443`, and choose **Inventory host** and the host alias. You can later search for `service_port` to change it without remembering the inventory filename.
 
 ### Rename a variable and review its uses
 
-In **Variables**, select a definition, click **Edit**, change its name and click **Apply**. The review groups references by file and shows line and column numbers, play and task positions, and the field where available. It also marks the definition, unsaved edits and matches that need a manual check. The scan does not run Ansible or evaluate templates.
+In **Variable files**, select a definition, click **Edit**, change its name and click **Apply**. The review groups references by file and shows line and column numbers, play and task positions, and the field where available. It also marks the definition, unsaved edits and matches that need a manual check. The scan does not run Ansible or evaluate templates.
 
 ![Reviewing references in a task list, a Jinja template and a playbook before saving](docs/rename-summary.png)
 
@@ -128,24 +169,24 @@ Click **Variable** beside a parameter or task keyword. Search by name, value, fi
 
 - **Value** shows a preview, the size of a list or mapping, or a status such as **Empty**, **Protected** or **Runtime**. Zero and `false` count as set. Studio skips vault files and masks recognized credential fields.
 - **Scope** distinguishes **Overall** (all hosts), **Group**, **Host**, **Play**, **Task** and **Loop**. Host and group entries show the owner. **Defined in** gives the project-relative path. When several definitions share a name, check the target and file before selecting. Ansible determines the effective value when it runs.
-- **Include other targets and unloaded files** reveals definitions outside the current play. Selecting a name inserts a reference only. To load another variable file, use **Variables → Include in play**.
+- **Include other targets and unloaded files** reveals definitions outside the current play. Selecting a name inserts a reference only. To load another variable file, use **Variable files → Include in play**.
 - **Replace reference** preserves surrounding text and filters. **Replace value** replaces the entire field. Studio adds the Jinja braces automatically and uses a bare variable in condition fields such as `when`.
 - In the ISP example, `isp` is the loop variable for `checkpoint_isp_hosts`. Choosing `isp.interfaces[0].subnet4` links the field to the first interface address of each ISP. The [preview below the parameter](docs/variable-previews.png) shows sample addresses and the source file. Click it to look up that reference again.
 
-Unsaved changes in Variables, Hosts and Groups appear as **Draft**. Use **Refresh definitions** to reread files changed outside Studio. Previews use local YAML, simple aliases and a sample of up to 128 loop items. Filters, lookups, dynamic inventory and AWX overrides can change the final value at runtime. Opening the picker runs no playbooks or Jinja code.
+Unsaved changes in Variable files, Hosts and Groups appear as **Draft**. Use **Refresh definitions** to reread files changed outside Studio. Previews use local YAML, simple aliases and a sample of up to 128 loop items. Filters, lookups, dynamic inventory and AWX overrides can change the final value at runtime. Opening the picker runs no playbooks or Jinja code.
 
 ### Edit a variable without leaving the playbook
 
-Click the preview below a linked field, then **Edit value** beside the definition. Check the owner and filename before applying. Selecting the name itself changes which variable the field uses.
+Click the preview below a linked field to edit a single editable definition. If several definitions match, choose **Edit value** beside the intended owner and filename. In the field picker, selecting the name itself changes which variable the field uses.
 
 ![Edit a shared variable from the picker](docs/variable-edit.png)
 
 - **Text** sets a fixed value. **Variable or expression** lets you update a lookup without typing braces. Numbers, booleans, nulls, lists and mappings have their own types.
-- **Apply** changes the definition in its draft. Every task using the variable retains its reference. For play or task variables, use **Save** in Playbooks. For a separate file, save from Variables, Hosts or Groups. **Save file** in the modal writes that file directly, including any earlier unsaved edits to it.
+- **Apply** changes the definition in its draft. Every task using the variable retains its reference. For play or task variables, use **Save** in Playbooks. For a separate file, save from Variable files, Hosts or Groups. **Save file** in the modal writes that file directly, including any earlier unsaved edits to it.
 - **Use text** beside a parameter removes the link from that field only and leaves the displayed text ready to replace.
 - Protected values, registered results, loop samples and built-in runtime values are read-only. Edit the underlying list to change individual loop items.
 
-### Variables
+### Variable files
 
 ![Edit a nested resource name map](docs/variables.png)
 
@@ -163,38 +204,47 @@ For module parameters that accept a list of strings, enter one value per line. A
 - **Hosts** shows inventory aliases, connection addresses, inline host variables and direct group memberships. Select **Add** to create a host with an optional address. Use **Create variable file** for a separate `host_vars` file.
 - **Groups** shows inline group variables, direct hosts and child groups. Membership changes in either view update the same inventory draft. The editor checks for circular group relationships.
 - **Use as target** opens the current play settings for review. Choose **Apply** to update the play's host pattern. Saved targets also appear as suggestions when creating or editing a play.
-- Renaming a host or group updates references **inside the selected inventory**. Check any matching playbook targets, Jinja references and external variable filenames separately. For variable keys, use **Replace all & save** in the rename review to update the listed references across files.
+- **Rename** updates the selected inventory draft. **Rename across project** previews changes to literal playbook targets and Jinja references, and moves matching host or group variable files. For variable keys, use **Replace all & save** in the rename review to update the listed references across files.
 
 ![Manage hosts, child groups and inventory variables](docs/groups.png)
 
 ### Saving and validation
 
-A dot on a tab marks unsaved work. Drafts remain in the current browser page as you switch between editors. **YAML** previews the selected document. **Save** or Ctrl+S writes the selected document, including its grouped task files for playbooks. Hosts and Groups share the selected inventory file. A variable file, an inventory and a playbook each have separate Save actions. The curved arrows undo and redo changes. Use the reload arrow to discard a draft and reopen the saved file.
+A dot on a tab marks unsaved work. Studio keeps a local recovery checkpoint of pending edits as you work. After a reload or restart, reopen the same project and select **Recover drafts** in the Explorer. Review any files that changed on disk, merge the text or keep the disk version, then restore and save the edits you choose. Each browser tab has its own checkpoint. Protected sources and linked files with protected content are excluded. **YAML** previews the selected document. **Save** or Ctrl+S writes the selected document, including its grouped task files for playbooks. Hosts and Groups share the selected inventory file. A variable file, an inventory and a playbook each have separate Save actions. The curved arrows undo and redo changes. Use the reload arrow to discard a draft and reopen the saved file.
 
-If another program updates a file, Studio refuses to overwrite the changed version. Review the changes before reloading. The editor accepts static YAML inventories in `inventories/`, `inventory/` or a root `hosts.yml` or `inventory.yml`, including the `.yaml` extension. Use your normal tools for INI inventories, dynamic inventory plugins, encrypted material, YAML anchors and custom tags. Studio does not sync an inventory to AWX or contact managed hosts.
+If another program updates a file, Studio refuses to overwrite the changed version. Review the changes before reloading. The editor accepts static YAML inventories in `inventories/`, `inventory/` or a root `hosts.yml` or `inventory.yml`, including the `.yaml` extension. In **Problems** and **Run**, select a saved INI inventory for local validation, target preview, check, or execution. Run history shows the selected file and each play’s matched hosts. **Enter a project inventory path** accepts an extensionless INI host list. Choose **Edit inventory** to open the selected host list in Explorer. Jump to a group, edit hosts or group variables, then **Review & save**. **Back to Run** returns to the same selection. Use your normal tools for dynamic inventory plugins, encrypted material, anchors, and custom tags. **AWX** uses inventories available to the connected controller.
 
 ## Libraries and project dependencies
+
+Open **Catalogs** in the project toolbar or the Components sidebar to manage the offline module schemas shared by your Studio projects. Choose **Add catalog**, then paste an Ansible collection index URL or select a Studio catalog JSON file. **Preview catalog** shows the collection, release, module count and any active version it would replace. Confirm with **Add catalog** or **Replace catalog**. Studio keeps the imported schema in your settings directory for offline use.
+
+The Check Point Management index identifies the collection release. Studio verifies its Galaxy archive and extracts the module documentation. [Check Point Management collection index](https://docs.ansible.com/projects/ansible/latest/collections/check_point/mgmt/index.html)
+
+**Remove** takes the schema out of Studio. **Restore** brings back a bundled version. Project-local libraries retain precedence, and **Dependencies** manages project requirements separately.
 
 **+ Library** accepts a local collection root with `galaxy.yml` or `MANIFEST.json`, a Galaxy `.tar.gz` archive, or a folder of custom module files. On Windows you can browse to the folder or archive. A WSL collection can also be opened through a path like `\\wsl.localhost\Ubuntu\home\user\.ansible\collections\ansible_collections\vendor\tools`.
 
 The imported modules become selectable immediately. Studio reads documentation and static argument specifications without importing the plugin code. Dynamically generated options may be missing. Use **Other…** to supply an option manually. Prefer the actual collection version used by your project. The installed collection, if imported, replaces its bundled schema in the component list.
 
-The offline catalog contains 116 [Check Point Gaia](https://github.com/CheckPointSW/CheckPointAnsibleGAIACollection) modules from `check_point.gaia` 8.0.0, 303 Check Point management modules from `check_point.mgmt` 6.0.0, 70 built-in modules, 14 `ansible.posix` modules and two OpenSSH modules from `community.crypto`. **SSH & remote access** groups connection checks, key management, file transfers and remote commands. Schema attribution is included in the catalog JSON files. See [catalogs/COPYING](catalogs/COPYING).
+The bundled catalogs contain 116 [Check Point Gaia](https://github.com/CheckPointSW/CheckPointAnsibleGAIACollection) modules from `check_point.gaia` 8.0.0, 460 Check Point management modules from `check_point.mgmt` 7.1.0, 70 built-in modules, 14 `ansible.posix` modules and two OpenSSH modules from `community.crypto`. **SSH & remote access** groups connection checks, key management, file transfers and remote commands. Schema attribution is included in the catalog JSON files. See [catalogs/COPYING](catalogs/COPYING).
 
 To add a Gaia task, expand **Check Point Gaia** under **Components** or select it in the library filter. For example, choose **Hostname** to configure `check_point.gaia.cp_gaia_hostname`. For AWX, make sure `check_point.gaia` and its dependency `ansible.netcommon` are available in the execution environment.
 
 Use **Dependencies** to inspect detected collections, versions and referenced dependencies. Select a collection, optionally enter a version constraint, then choose **Add to requirements**. This explicit action writes independently of the playbook Save button. Existing pins are preserved. Studio prefers `collections/requirements.yml`, uses a compatible requirements mapping at the project root when available, or creates `collections/requirements.yml`. Refresh the module list or forget an imported path without deleting any source files.
 
-- Imported paths are remembered per project under `~/.ansible-editor`. Override the directory with `ANSIBLE_EDITOR_CONFIG_DIR`.
+- **+ Library → Browse archives** writes the collection schema to `catalogs/<namespace>.<collection>.json` for all projects in this Studio installation. Each import replaces the previous file after validation. The archive can then be moved or deleted.
+- Local folder and Python module paths are remembered per project under `~/.ansible-editor`. Override the directory with `ANSIBLE_EDITOR_CONFIG_DIR`.
 - Availability in Studio only provides metadata. Ensure the corresponding collections, SSH tools, credentials and interpreter dependencies are available to Ansible or the AWX execution environment. Provide custom modules in your project or collection where Ansible can find them.
 - Use AWX credentials, inventory or external vaults for secrets. The editor rejects common inline credential fields. This check cannot detect secrets embedded in arbitrary text or scripts.
-- Review generated YAML before running it. The editor does not publish to Git, run a play, or automatically insert a Check Point publish task.
+- Review generated YAML before running it. Use **Run** to execute a playbook and **Git** to publish reviewed changes. Add a Check Point publish task explicitly when the play requires one.
 
 ## Editing boundaries
 
-Studio edits ordinary tasks in a play. It preserves sections such as handlers, roles and module defaults. Imported playbooks are opened separately. Compound tasks such as nested blocks retain their source and can be reordered as units. Edit their internals in a text editor. The Variables tab handles separate variable definitions. Encrypted playbooks, vault files and standalone task lists are excluded from the playbook selector.
+Studio edits tasks in playbooks and standalone task lists. For a shared include, select **Open task canvas** or choose the file under **Task files** in the header. Each caller opens the same draft. **View callers** shows its include sites. Playbook edits preserve sections such as handlers, roles, and module defaults. Imported playbooks open separately. Compound tasks such as nested blocks retain their source and can be reordered as units. Open **Project tools → Files** to edit their YAML or a template. Search there for a hostname, condition, or module argument to jump to its line in saved code or a pending draft. The Variable files tab edits separate variable definitions. Encrypted playbooks and vault files are excluded from the selector.
 
 New playbooks use existing project directories. New variable and inventory files can create missing directories under the supported project paths. Use UTF-8 YAML files up to 2 MB. Script imports are limited to 512 KB. YAML formatting may change on edit, especially for complex structures. For validation, run `ansible-playbook --syntax-check` with your project's inventory and actual collections before using the file in an AWX workflow.
+
+The developer guide covers editing, review, runs, and collaboration. The feature backlog records the priority, implementation, and verification of all 15 follow-up items. [Developer tools guide](docs/developer-tools.md) · [Feature backlog](docs/feature-backlog.md)
 
 ## Linux and WSL
 
@@ -207,6 +257,21 @@ python3 -m venv .venv-linux
 ```
 
 Open the session URL in a browser with access to the local server. Omitting `--project` opens the project selection dialog over the sample workspace.
+
+## Repository layout
+
+The Windows launchers and `server.py` are at the repository root. The Python backend is organized by feature.
+
+| Directory | Contents |
+| --- | --- |
+| `studio/project/` | Playbooks, task lists, YAML sources, module catalogs, and dependency files |
+| `studio/analysis/` | Reference scanning, task execution order, and project diagnostics |
+| `studio/variables/` | Variable definitions, caller scopes, and effective values |
+| `studio/refactor/` | Renaming, moving inventory variables, and extracting tasks |
+| `studio/execution/` | Local and WSL jobs, debugging, source history, regression cases, and Ansible callbacks |
+| `studio/integrations/` | Git operations and the AWX, GitLab, and GitHub adapters |
+
+`studio/server.py` hosts the HTTP API. Python callers use package imports such as `from studio.analysis.reference_scan import scan` and `from studio.integrations.remote_api import Remote`. The browser assets are in `static/`, the bundled module schemas are in `catalogs/`, and the sample project is in `workspace/`.
 
 ## Tests
 
@@ -223,5 +288,4 @@ node tests/loops.js
 node tests/browser.js
 ```
 
-The tests use temporary project directories and leave the sample files intact.
-
+The tests use temporary projects and loopback service fixtures. Set `STUDIO_TEST_RUNTIME=wsl` to run the execution, debugging, cancellation, and regression-case tests against Ansible inside WSL.

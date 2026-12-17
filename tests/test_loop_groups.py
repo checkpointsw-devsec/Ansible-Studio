@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from ruamel.yaml import YAML
-from server import Studio
+from studio.server import Studio
 
 
 FILE = "tasks/studio-loop-68eef027-f8b9-40df-ad73-fbfec92cc2a4.yml"

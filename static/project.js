@@ -4,7 +4,7 @@
 const projectUI=(()=>{
   let view='playbooks', file, index={variables:[],inventory:[],warnings:[]}, lastEdit=null;
   const lastPath={variables:'',inventory:''};
-  const drafts=new Map(), targets=new Set(['all']);
+  const drafts=new Map(), targets=new Set(['all']), inventoryChoices=new Map();
   const kind=()=>view==='variables'?'variables':'inventory';
   const active=()=>view!=='playbooks';
   const single=()=>({variables:'variable',hosts:'host',groups:'group'})[view];
@@ -46,28 +46,51 @@ const projectUI=(()=>{
     $('#data-undo').disabled=!file?.undo.length;
     $('#data-redo').disabled=!file?.redo.length;
     $('#data-revert').disabled=!file;
+    projectExplorer.sync();
     for(const opt of $('#data-file').options) {
       if(opt.value) opt.textContent=opt.value+(drafts.get(opt.value)?.dirty?'  •':'');
     }
   }
   function showError(err) {
-    notify(err?.message || String(err));
+    notify(err?.message || String(err),{error:true});
+  }
+  function variableContext() {
+    if (view==='hosts' || view==='groups')
+      return {scope:single(),owner:key() ?? '',source:file?.path || ''};
+    if (view==='variables') return {scope:'file',source:file?.path || ''};
+    return {};
+  }
+  async function variableLocations() {
+    index=await api('project-index');
+    const variables=new Set(index.variables), paths=new Set(index.inventory);
+    for (const draft of drafts.values()) {
+      if (draft.dirty) (draft.kind==='inventory'?paths:variables).add(draft.path);
+    }
+    const inventories=[], warnings=[...index.warnings];
+    for(const path of inventoryChoices.keys()) if(!paths.has(path)) inventoryChoices.delete(path);
+    for(const path of paths) {
+      try {
+        const draft=drafts.get(path);
+        const cached=inventoryChoices.get(path);
+        if (cached && !draft?.dirty && cached.revision===index.inventory_revisions?.[path]) {
+          inventories.push(cached);
+          continue;
+        }
+        const source=draft?.dirty?draft:await api('project-open',{path});
+        const model=new InventoryModel(source.data);
+        const choices={path,hosts:model.hosts,groups:model.groups,revision:source.revision};
+        inventories.push(choices);
+        if(!draft?.dirty) inventoryChoices.set(path,choices);
+      } catch(err) {warnings.push(path+' — '+err.message);}
+    }
+    return {variables:[...variables],inventories,warnings};
   }
   async function reloadIndex() {
-    index=await api('project-index');
+    const {inventories,warnings}=await variableLocations();
+    index.warnings=warnings;
     targets.clear();targets.add('all');
-    for(const path of index.inventory) {
-      try {
-        const {data}=await api('project-open',{path});
-        const m=new InventoryModel(data);
-        for (const name of m.groups) {
-          targets.add(name);
-        }
-        for (const name of m.hosts) {
-          targets.add(name);
-        }
-      } catch(err) {index.warnings.push(path+' — '+err.message);}
-    }
+    for (const inventory of inventories)
+      for (const name of [...inventory.groups,...inventory.hosts]) targets.add(name);
     $('#inventory-targets').replaceChildren(...[...targets].map(value=>new Option(value,value)));
     $('#play-hosts').title=$('#new-hosts').title='Choose an inventory target or type a host pattern.';
   }
@@ -149,7 +172,18 @@ const projectUI=(()=>{
     for(const name of modified) {
       const previous=drafts.get(name);
       if(!previous) continue;
-      const updated=remember(await api('project-open',{path:name}));
+      if(body.removed?.includes(name)){
+        drafts.delete(name);
+        if(lastPath[previous.kind]===name) lastPath[previous.kind]='';
+        if(file===previous) file=null;
+        continue;
+      }
+      const destination=body.moves?.[name] || name;
+      const updated=remember(await api('project-open',{path:destination}));
+      if(destination!==name){
+        drafts.delete(name);
+        if(lastPath[updated.kind]===name) lastPath[updated.kind]=destination;
+      }
       updated.navigation=previous.navigation;
       if(previous===file) {
         file=updated;
@@ -159,7 +193,8 @@ const projectUI=(()=>{
     }
     lastEdit=null;
     await reloadIndex();
-    if(active()) render();
+    if(active() && !file) await navigate(view);
+    else if(active()) render();
     variablePicker.invalidate();
     if(task()) variablePicker.refresh();
   }
@@ -210,21 +245,20 @@ const projectUI=(()=>{
     define(parent,field,structuredClone(value));
   }
 
-  async function editVariableFile(name,edit,value,save=false) {
-    if(busy || active()) throw Error('Finish the current operation before editing a variable.');
-    if(edit?.kind!=='file' || typeof save!=='boolean') throw Error('Choose an editable file variable.');
+  async function changeVariableFile(name,{save,newFile=false,selection},update) {
+    if(busy || (active() && !valid())) throw Error('Finish the current edit before changing a variable.');
     setBusy(true);
     try {
       const previous=drafts.get(name);
-      const source=previous?.dirty?previous:await api('project-open',{path:name});
-      if(edit.revision!=null && edit.revision!==source.revision)
-        throw Error('The file changed on disk. Reload the variable list and try again.');
+      if(newFile && previous) throw Error('A file with that name is already open. Choose the existing file.');
+      const source=newFile?await api('project-preview',{path:name,data:{},revision:null}):
+        previous?.dirty?previous:await api('project-open',{path:name});
       // Work on a copy until the server has validated both the YAML and the
       // revision. A stale picker or failed save must leave prior drafts intact.
       const data=structuredClone(source.data);
-      replaceVariable(data,edit,value);
-      if(!save && JSON.stringify(edit.value)===JSON.stringify(value)) return;
+      if(update(data,source)===false && !save) return;
       if(source.kind==='inventory') new InventoryModel(data);
+      if(save) sourceDrafts.guard(source.path,{});
       const result=await api(save?'project-save':'project-preview',
         {path:source.path,data,revision:source.revision});
       const draft=save?remember(result):(previous?.dirty?previous:remember(source));
@@ -233,11 +267,40 @@ const projectUI=(()=>{
         recordEdit(draft,snapshot(draft));
         draft.data=result.data;
       }
-      lastPath[draft.kind]=draft.path;
+      if(selection) draft.navigation[selection.view]={key:selection.key,trail:[]};
+      if(file?.path===name || (!file && active() && kind()===draft.kind)) file=draft;
+      if(!file || file===draft || file.kind!==draft.kind) lastPath[draft.kind]=draft.path;
+      lastEdit=null;
       if(save && source.revision==null) {
         try {await reloadIndex();} catch(err) {showError(err);}
       }
+      if(active()) render();
     } finally {setBusy(false);}
+  }
+  function editVariableFile(name,edit,value,save=false) {
+    if(edit?.kind!=='file') throw Error('Choose an editable file variable.');
+    return changeVariableFile(name,{save},(data,source)=>{
+      if(edit.revision!=null && edit.revision!==source.revision)
+        throw Error('The file changed on disk. Reload the variable list and try again.');
+      replaceVariable(data,edit,value);
+      return JSON.stringify(edit.value)!==JSON.stringify(value);
+    });
+  }
+  function createVariable({source,scope,owner,name,value,save=false,newFile=false}) {
+    const targetView={file:'variables',host:'hosts',group:'groups'}[scope];
+    if(!targetView || !source) throw Error('Choose where to store the variable.');
+    const selection={view:targetView,key:scope==='file'?name:owner};
+    return changeVariableFile(source,{save,newFile,selection},(data,document)=>{
+      if(document.kind!==(scope==='file'?'variables':'inventory'))
+        throw Error('Choose a file that matches the selected scope.');
+      const model=scope==='file'?null:new InventoryModel(data);
+      const values=model?(scope==='host'?model.hostVars(owner):model.groupVars(owner)):data;
+      const location=scope==='file'?source:scope+' '+owner+' in '+source;
+      applyName(name,null,values,true,location);
+      define(values,name,value);
+      if(scope==='host') model.setHostVars(owner,values);
+      if(scope==='group') model.setGroupVars(owner,values);
+    });
   }
   function valid() {
     const invalid=$('#data-detail :invalid');
@@ -251,19 +314,20 @@ const projectUI=(()=>{
     return draft;
   }
   async function navigate(area,target,selectKey) {
-    if(busy || (active() && !valid())) return;
+    if(busy || (active() && !valid())) return false;
     setBusy(true);
     lastEdit=null;
     try {
       if (area==='playbooks') {
+        projectExplorer.exitSource();
         view=area; file=null;
         $('main').hidden=false; $('#play-files').hidden=false;
         $('#data-files').hidden=true; $('#project-data').hidden=true;
         $('#preview').disabled=false;
-        showPanel();
+
         variablePicker.invalidate();
         if (doc && task()) variablePicker.refresh();
-        return;
+        return true;
       }
       const bucket=area==='variables'?'variables':'inventory';
       const name=target || lastPath[bucket] || index[bucket][0];
@@ -278,16 +342,43 @@ const projectUI=(()=>{
           if(prior) next.navigation=prior;
         }
       }
+      projectExplorer.exitSource();
       view=area; file=next; lastPath[bucket]=name || '';
       if (selectKey && file) file.navigation[area]={key:selectKey,trail:[]};
       $('#record-filter').value='';
       $('main').hidden=true; $('#play-files').hidden=true;
       $('#data-files').hidden=false; $('#project-data').hidden=false;
-      showPanel(); render(true);
+      render(true);
+      return true;
     } catch (e) {
       if(file) $('#data-file').value=file.path;
       showError(e);
+      return false;
     } finally {setBusy(false);}
+  }
+  async function openDefinition(row) {
+    const source=row.source, edit=row.edit;
+    if(edit?.kind!=='file') return false;
+    const variableFile=edit.rootIndex===0;
+    const area=variableFile?'variables':row.scope==='host'?'hosts':'groups';
+    const root=edit.path.slice(edit.rootIndex || 0);
+    const record=variableFile?root[0]:row.owner;
+    if(!await navigate(area,source,record)) return false;
+    if(view!==area || file?.path!==source || key()!==record)
+      throw Error('This definition moved. Refresh the list and try again.');
+    const trail=variableFile?root.slice(1):root;
+    // Open a selected collection directly. For a scalar, show its containing
+    // mapping or list and focus the value in the normal source editor.
+    const value=walk(selectedData(),trail);
+    if(value===undefined) throw Error('This definition moved. Refresh the list and try again.');
+    nav().trail=folder(value)?trail:trail.slice(0,-1);
+    render(true);
+    if(!folder(value)) {
+      const field=trail.length?Array.from(document.querySelectorAll('#data-detail .data-value'))
+        .find(node=>node.dataset.key===String(trail.at(-1))):$('#root-value');
+      requestAnimationFrame(()=>field?.focus());
+    }
+    return true;
   }
   function selectRecord(name) {
     if (!valid()) return;
@@ -343,6 +434,7 @@ const projectUI=(()=>{
     $('#status').textContent=save?'Saving…':'Preparing YAML…';
     try {
       if (file.kind==='inventory') inventory().validate();
+      if(save) sourceDrafts.guard(file.path,{});
       const payload={path:file.path,data:file.data,revision:file.revision};
       const response=await api(save?'project-save':'project-preview',payload);
       if(!save) {
@@ -353,7 +445,7 @@ const projectUI=(()=>{
       const previous=file.navigation;
       file=remember(response); file.navigation=previous; lastEdit=null;
       try {await reloadIndex();} catch(err) {showError(err);}
-      render(); notify('Saved '+file.path);
+      render(); projectExplorer.diskChanged(); notify('Saved '+file.path,{success:true});
     } catch(e) {showError(e);}
     finally {setBusy(false);}
   }
@@ -403,10 +495,11 @@ const projectUI=(()=>{
   };
 
 
-  function applyName(name,original,container,top) {
+  function applyName(name,original,container,top,location) {
     if (!name || ['__proto__','prototype','constructor'].includes(name)) throw Error('Enter a valid name.');
     if (top && !/^[a-zA-Z_]\w*$/.test(name)) throw Error('Use letters, numbers and underscores for variable names.');
-    if (original!==name && own(container,name)) throw Error('That name is already in use.');
+    if (original!==name && own(container,name)) throw Error(location?
+      location+' already defines '+name+'. Select its definition in Manage variables to edit it.':'That name is already in use.');
   }
   function typedValue(original) {
     const t=$('#record-value-type').value, input=$('#record-value').value;
@@ -427,7 +520,10 @@ const projectUI=(()=>{
   }
   $('#record-value-type').onchange=formType;
   function showForm(top,existing=null) {
-    if(!file || !valid()) return;
+    if(!valid()) return;
+    if(existing===null && (top && view==='variables' || !top && view!=='variables' && !nav()?.trail.length))
+      return variableManager.create(variableContext());
+    if(!file) return;
     const entity=top && view!=='variables';
     const current=top?file.data:walk(selectedData(),nav().trail);
     const list=Array.isArray(current);
@@ -522,8 +618,8 @@ const projectUI=(()=>{
   }
   function removeRecord() {
     const name=key();
-    const warning=view==='variables'?'References in playbooks will stay unchanged.':
-      'Only this inventory changes. Review matching playbooks and variable files separately.'+
+    if(view==='variables') return projectVariables.open(file.path,[],name,true);
+    const warning='Only this inventory changes. Review matching playbooks and variable files separately.'+
       (view==='groups'?' The parent group will keep the member hosts and child groups.':'');
     if (!confirm('Remove '+single()+' “'+name+'”? '+warning)) return;
     change(()=>{
@@ -712,6 +808,7 @@ const projectUI=(()=>{
         const rename=button(view==='variables'?'Edit':'Rename',null,()=>showForm(true,key()));
         rename.prepend(icon('edit'));rename.id='rename-record';
         node.append(rename);
+        if(view==='hosts' || view==='groups') node.append(button('Rename across project',null,()=>inventoryRefactor.open(file.path,single(),key())));
         const del=button('Delete '+single(),'trash',removeRecord);del.id='delete-record';node.append(del);
       }
     }
@@ -813,11 +910,12 @@ const projectUI=(()=>{
     listRecords();renderHeader();relationships();
     if(key()==null) {
       const empty=el('div','empty-data');
-      const action=button(file?'Add '+single():'New '+(view==='variables'?'variables file':'inventory'),null,
-        ()=>file?showForm(true):showNewFile());
+      const addRecord=file || view==='variables';
+      const action=button(addRecord?'Add '+single():'New inventory',null,
+        ()=>addRecord?showForm(true):showNewFile());
       action.className='primary';action.prepend(icon('plus'));
       empty.append(icon(view==='variables'?'braces':'server'),
-        el('h2','',file?'Add your first '+single():'Create a '+(view==='variables'?'variable file':'static inventory')),
+        el('h2','',addRecord?'Add your first '+single():'Create a static inventory'),
         el('p','muted',file?'Changes stay in this draft until you save.':'Choose a YAML path inside your project.'),action);
       $('#data-detail').replaceChildren(empty);
     } else details();
@@ -825,14 +923,29 @@ const projectUI=(()=>{
     status();
   }
   $('#record-filter').oninput=listRecords;
-  $('#record-add').onclick=()=>file?showForm(true):showNewFile();
+  $('#record-add').onclick=()=>file || view==='variables'?showForm(true):showNewFile();
+  $('#manage-variables').onclick=()=>{if(!active() || valid()) variablePicker.manage();};
   $('#data-file').onchange=e=>navigate(view,e.target.value);
   $('#new-data').onclick=()=>showNewFile();
   $('#data-undo').onclick=()=>travel('undo','redo');
   $('#data-redo').onclick=()=>travel('redo','undo');
   for(const tab of document.querySelectorAll('#sections [data-view]')) tab.onclick=()=>navigate(tab.dataset.view);
+  function recover(model) {
+    const previous=drafts.get(model.path), restored=remember(model);
+    restored.dirty=true;
+    if(file && file===previous) {file=restored;render();}
+  }
   const unsavedFiles=()=>[...drafts.values()].filter(d=>d.dirty).map(d=>d.path);
-  return {active,init,status,output,pending,unsavedFiles,markTabs,variableDrafts,renameDrafts,refreshRenamed,
-    replaceVariable,editVariableFile,hasVariableDraft,fileOptions,filename:()=>file?.path};
+  function fileView(name) {
+    if(index.variables.includes(name) || drafts.get(name)?.kind==='variables') return 'variables';
+    if(index.inventory.includes(name) || drafts.get(name)?.kind==='inventory') return view==='groups'?'groups':'hosts';
+    return '';
+  }
+  return {active,init,status,output,pending,unsavedFiles,recover,viewName:()=>view,markTabs,variableDrafts,renameDrafts,refreshRenamed,fileView,
+    canLeave:()=>!active() || valid(),
+    refreshExternal:async()=>{drafts.clear();file=null;lastPath.variables='';lastPath.inventory='';
+      await reloadIndex();if(active()) await navigate(view);},
+    formError:name=>file?.path===name && $('#data-detail :invalid')?'Correct the highlighted value in '+name+'.':'',
+    originalText:name=>drafts.get(name)?.revision?drafts.get(name).text:null,
+    replaceVariable,editVariableFile,createVariable,variableContext,variableLocations,hasVariableDraft,relativeFile,fileOptions,navigate,openDefinition,filename:()=>file?.path};
 })();
-

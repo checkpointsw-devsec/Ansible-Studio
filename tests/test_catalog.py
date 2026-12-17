@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from catalog import Catalog
+from studio.project.catalog import Catalog
 
 
 MODULE = '''
@@ -78,8 +78,8 @@ class CatalogTests(unittest.TestCase):
         cp = libraries["check_point.mgmt"]
         self.assertTrue(cp["bundled"])
         self.assertFalse(cp["installed"])
-        self.assertEqual(cp["version"], "6.0.0")
-        self.assertGreaterEqual(cp["count"], 300)
+        self.assertEqual(cp["version"], "7.1.0")
+        self.assertEqual(cp["count"], 460)
         self.assertGreaterEqual(libraries["ansible.builtin"]["count"], 70)
         options = catalog.detail("check_point.mgmt.cp_mgmt_https_rule")["options"]
         self.assertIn("Inspect", options["action"]["choices"])
