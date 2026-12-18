@@ -75,9 +75,24 @@ Select a task on the canvas and click **Loop** in the toolbar. Leave **First tas
 4. Choose **Apply loop**. Use **Edit tasks** to open a group. Within those tasks use **Variable** to select fields such as `site.name`. You can add, remove and reorder tasks there. Choose **Back to play** to return.
 5. Click **YAML** to inspect the generated files. The file selector switches between the main playbook and each included task list. **Copy YAML** and **Download .yml** act on the displayed file. **Save** writes all files for the playbook.
 
-![A group of two tasks in the playbook](docs/loop-summary.png)
+The canvas draws a return arrow from **Next site** back to **For each site**. Everything inside that block repeats for the current site. Click the pencil to edit the loop, or click a task in the block to open it directly.
 
-A single task gets Ansible loop keywords directly. A group uses [ansible.builtin.include_tasks](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/include_tasks_module.html). The [condition on the include](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_conditionals.html#conditionals-with-includes) selects which items enter the group. Each matching item runs the steps in order, and individual tasks retain their own conditions. A task inside a group may have its own loop with a different item name. Studio supports one level of task groups.
+To repeat a task inside the group, open the task and choose **Loop**. Use a distinct item name, such as `service` for a list named `site.services`. Choose **Apply loop** and **Back to play**. The inner block has its own **Next service** arrow. The next task runs after the services for that site finish.
+
+![The service loop repeats inside the site loop](images/studio-loop-blocks.png)
+
+A single task gets Ansible loop keywords directly. A group uses [ansible.builtin.include_tasks](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/include_tasks_module.html). The [condition on the include](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_conditionals.html#conditionals-with-includes) selects which items enter the group. Each matching item runs the steps in order, and individual tasks retain their own conditions. A task inside a group may have its own loop with a different item name. You can nest up to 16 groups. Use a different item name at each level.
+
+### Repeat several tasks inside another loop
+
+Open the [exercises](exercises/) folder as a project and select [nested-loops.yml](exercises/nested-loops.yml). The outer loop visits enabled sites. For each enabled service, the inner loop checks its example URL and records the result. The final assertion checks the order of the three results. This exercise runs on localhost and makes no network requests.
+
+1. Choose **Edit tasks** on the outer loop. To create a group in your own playbook, select the first task to repeat, choose **Loop**, then set **First task** and **Last task**.
+2. Enter a list such as `site.services`, choose `service` as the item name and apply the loop. The editor highlights any item name that conflicts with a surrounding loop.
+3. Select a nested task directly or choose **Edit tasks** on its group. **Up one loop** returns to the parent. The buttons above the group take you to any earlier level.
+4. Choose **YAML** to review each generated task file. **Save** writes the playbook and its task files together. Keep the files together in Git and AWX.
+
+![Two service tasks repeat inside a site loop](images/studio-loop-nested.png)
 
 **For AWX**, include the generated `tasks/studio-loop-…yml` files in the same project as the playbook. Keep the relative paths intact. Reopening the playbook loads its groups. Unrelated include files remain ordinary include tasks.
 

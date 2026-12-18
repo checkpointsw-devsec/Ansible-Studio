@@ -99,7 +99,7 @@ const sourceDrafts=(()=>{
       } else if(editor && (mode==='tasks' || mode==='playbook')) {
         if(name===path) setDoc(name,editor,true);
         else canvasBuffers.set(name,{doc:editor,dirty:true,active:0,selected:editor.plays[0]?.tasks.length?0:-1,
-          groupIndex:-1,undo:[],redo:[]});
+          groupPath:[],undo:[],redo:[]});
       } else {
         const basis=latest ?? '';
         buffers.set(name,{original:latest,created:latest===null,reconciled:true,basis,text,undo:[],redo:[]});
@@ -161,7 +161,7 @@ const sourceDrafts=(()=>{
   }
   function canvasPaths(book,model) {
     const paths=new Set([book,...Object.keys(model.companions || {}).map(n=>sibling(book,n))]);
-    for(const play of model.plays || []) for(const task of play.tasks || [])
+    for(const play of model.plays || []) for(const {item:task} of loopModel.walk(play.tasks || []))
       if(task.children && task.args?.file) paths.add(sibling(book,task.args.file));
     return paths;
   }

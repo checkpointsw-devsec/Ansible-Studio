@@ -144,7 +144,7 @@ const renameUI=(()=>{
     if(owner) body.owner=owner;
     if(proposed) {
       body.book={path,plays:proposed,text:doc.text,original:canvasOriginal(doc),originalCompanions:doc.companions || {},dirty,
-        invalid:doc.plays.some(p=>p.tasks.some(t=>invalid.get(t)?.size || t.children?.some(c=>invalid.get(c)?.size)))};
+        invalid:doc.plays.some(p=>[...loopModel.walk(p.tasks)].some(({item})=>invalid.get(item)?.size))};
     }
     if(proposed) {
       const inner=scope!=='play' && activeGroup();
@@ -168,7 +168,7 @@ const renameUI=(()=>{
   }
   function inTask(scope,changes,changed,index=selected) {
     const proposed=structuredClone(doc.plays);
-    const rows=activeGroup()?proposed[active].tasks[groupIndex].children:proposed[active].tasks;
+    const rows=loopModel.ancestors(proposed[active].tasks,groupPath).at(-1)?.children || proposed[active].tasks;
     rows[index]=changed;
     return review({scope,proposed,changes,index,owner:referenceView.plain(changed.name)});
   }

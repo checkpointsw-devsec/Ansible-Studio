@@ -153,7 +153,7 @@ function filePicker(){
 }
 function setTaskFiles(names){taskFiles=names || [];if(doc) filePicker();}
 function canvasState() {
-  return {doc,dirty,active,selected,groupIndex,undo,redo};
+  return {doc,dirty,active,selected,groupPath,undo,redo};
 }
 function retainCanvas() {
   if(doc && (dirty || undo.length || redo.length)) canvasBuffers.set(path,canvasState());
@@ -187,9 +187,10 @@ async function refreshCanvasSources(changed) {
   if(saved) {
     const play=Math.min(active,saved.plays.length-1);
     const outer=saved.plays[play]?.tasks || [];
-    const nested=groupIndex>=0 && Array.isArray(outer[groupIndex]?.children)?groupIndex:-1;
-    const items=nested<0?outer:outer[nested].children;
-    setDoc(path,saved,false,{active:play,groupIndex:nested,selected:Math.min(selected,items.length-1),dirty:false,undo:[],redo:[]});
+    const groups=loopModel.ancestors(outer,groupPath);
+    const nested=groupPath.slice(0,groups.length);
+    const items=groups.at(-1)?.children || outer;
+    setDoc(path,saved,false,{active:play,groupPath:nested,selected:Math.min(selected,items.length-1),dirty:false,undo:[],redo:[]});
   }
   else {
     const next=files[0] || taskFiles[0],retained=canvasBuffers.get(next);
@@ -199,8 +200,9 @@ async function refreshCanvasSources(changed) {
 }
 const details=new Map();
 const current = () => doc?.plays[active];
-let groupIndex=-1;
-const activeGroup = () => current()?.tasks[groupIndex];
+let groupPath=[];
+const activeGroups = () => loopModel.ancestors(current()?.tasks,groupPath);
+const activeGroup = () => activeGroups().at(-1);
 const tasks = () => activeGroup()?.children || current()?.tasks || [];
 const task = () => tasks()[selected];
 function resolveModule(name) {
@@ -285,7 +287,7 @@ function renderLibrary() {
   }
 }
 function snapshot() {
-  return {plays:structuredClone(doc.plays),active,selected,groupIndex,dirty};
+  return {plays:structuredClone(doc.plays),active,selected,groupPath,dirty};
 }
 function track(key=null) {
   if (!key || key!==editKey) {
@@ -302,7 +304,7 @@ function restore(from,to) {
   to.push(snapshot());
   const state=from.pop();
   doc.plays=state.plays;
-  ({active,selected,groupIndex,dirty}=state);
+  ({active,selected,groupPath,dirty}=state);
   editKey=null;
   render();
 }
@@ -322,11 +324,11 @@ function setDoc(filename,data,isNew=false,retained=null) {
   if(doc.kind==='tasks' && !Object.hasOwn(doc,'original')) doc.original=doc.text;
   variablePicker.invalidate();
   active=0;
-  groupIndex=-1;
+  groupPath=[];
   selected=tasks().length ? 0 : -1;
   undo=[]; redo=[]; editKey=null;
   dirty=isNew;
-  if(retained) ({active,selected,groupIndex,undo,redo,dirty}=retained);
+  if(retained) ({active,selected,groupPath,undo,redo,dirty}=retained);
   canvasBuffers.delete(filename);
   filePicker();
   $('#scroll').scrollTop=0;
@@ -432,11 +434,10 @@ function renderFlow() {
     card.onkeydown=e=>{if(e.target===card && e.key==='Enter') choose(i,true);};
     const body=el('div','step-body');
     body.append(el('strong','task-label',referenceView.plain(item.name) || title(item.module)),el('code','fqcn',kind?scriptCaption(item):restAPI.isTask(item)?restAPI.caption(item):item.module));
-    loopUI.decorate(item,card,body);
     const grip=el('span','grip','⠿');
     const actions=el('div','tools');
     for (const [action,label] of [['up','Move up'],['down','Move down'],['copy','Duplicate'],['trash','Delete']]) {
-      if((item.readonly || item.children?.some(loopModel.immovable)) && action==='copy') continue;
+      if((item.readonly || item.children && [...loopModel.walk(item.children)].some(({item})=>loopModel.immovable(item))) && action==='copy') continue;
       const b=button(label,action,e=>{e.stopPropagation();perform(action,i);});
       b.dataset.action=action;
       b.disabled=(action==='up' && i===0) || (action==='down' && i===tasks().length-1);
@@ -447,6 +448,7 @@ function renderFlow() {
     const insert=button('Insert task below','plus',e=>{e.stopPropagation();insertAt(i+1);});
     insert.classList.add('between');
     card.append(insert);
+    loopUI.decorate(item,card);
     steps.append(card);
   });
   annotateOrder();
@@ -579,7 +581,7 @@ function makeField(item,kind,key,spec={},options={}) {
       else {
         if(kind==='extras' && ['when','loop','loop_control','with_items','no_log'].includes(key) && item===task()) {
           const card=$('#steps .chosen');
-          if(card) loopUI.decorate(item,card,card.querySelector('.step-body'));
+          if(card) loopUI.decorate(item,card);
         }
         annotateOrder();
       }
@@ -753,7 +755,7 @@ function usedLibraries() {
     for (const id of Object.keys(checkPointLibraries)) {
       if (play.vars?.ansible_network_os===id+'.checkpoint') found.add(id);
     }
-    for (const t of play.tasks.flatMap(t=>t.children || [t])) {
+    for (const {item:t} of loopModel.walk(play.tasks)) {
       const library=resolveModule(t.module)?.library || t.module.split('.').slice(0,-1).join('.');
       if (library && library!=='ansible.builtin' && library!=='local') found.add(library);
     }
@@ -868,45 +870,42 @@ async function openFile(filename,asTask=taskFiles.includes(filename)) {
 }
 async function validate(saving,model=doc,reveal=true,filename=path) {
   for (const [i,play] of model.plays.entries()) {
-    for (const [outer,root] of play.tasks.entries()) {
-      const group=[root,...(root.children || [])];
-      for(const [offset,item] of group.entries()) {
-        if(item.readonly) continue;
-        function fail(msg) {
-          if(reveal){
-            active=i; groupIndex=offset?outer:-1; selected=offset?offset-1:outer; render();
-            $('#steps .chosen')?.scrollIntoView({block:'nearest'});
-          }
-          throw Error((reveal?'':filename+' · ')+(item.name || item.module)+': '+msg);
+    for (const {item,indices,parents} of loopModel.walk(play.tasks)) {
+      if(item.readonly) continue;
+      function fail(msg) {
+        if(reveal){
+          active=i; groupPath=indices.slice(0,-1); selected=indices.at(-1); render();
+          $('#steps .chosen')?.scrollIntoView({block:'nearest'});
         }
-        const issue=loopModel.problem(item,offset?root:null);
-        if(issue) fail(issue);
-        if (invalid.get(item)?.size) fail('Correct the highlighted value before continuing.');
-        if (restAPI.isTask(item)) {
-          const problem=restAPI.validate(item);
-          if(problem) fail(problem);
-        }
-        if (!saving || item.children) continue;
-        const kind=scriptType(item);
-        if (kind && !(kind==='studio.python'?item.args.stdin:item.args.cmd).trim()) fail('Enter the script body.');
-        if (kind && scriptResultError(item)) fail(scriptResultError(item));
-        if (kind && scriptTarget(item)==='delegate' && !String(item.extras.delegate_to??'').trim())
-          fail('Choose a host for the script or change Run on.');
-        if (item.id!=null) continue;
-        if (typeof item.args==='string') {
-          if (!item.args.trim()) fail('Enter module arguments.');
-          continue;
-        }
-        if (['ansible.builtin.command','ansible.builtin.script','ansible.builtin.shell'].includes(item.module) &&
-            !item.args?.cmd?.trim() && !item.args?.argv?.length && !item.extras?.args?.cmd)
-          fail('Enter a command, script path or argument list.');
-        const m=resolveModule(item.module);
-        if(!m || kind) continue;
-        const schema=await getDetails(m.name);
-        const missing=Object.entries(schema.options).filter(([k,s])=>s.required && k!=='free_form' &&
-          !present(item.args?.[k]) && !present(item.extras?.args?.[k])).map(([k])=>k);
-        if(missing.length) fail('Enter required parameters: '+missing.join(', '));
+        throw Error((reveal?'':filename+' · ')+(item.name || item.module)+': '+msg);
       }
+      const issue=loopModel.problem(item,parents);
+      if(issue) fail(issue);
+      if (invalid.get(item)?.size) fail('Correct the highlighted value before continuing.');
+      if (restAPI.isTask(item)) {
+        const problem=restAPI.validate(item);
+        if(problem) fail(problem);
+      }
+      if (!saving || item.children) continue;
+      const kind=scriptType(item);
+      if (kind && !(kind==='studio.python'?item.args.stdin:item.args.cmd).trim()) fail('Enter the script body.');
+      if (kind && scriptResultError(item)) fail(scriptResultError(item));
+      if (kind && scriptTarget(item)==='delegate' && !String(item.extras.delegate_to??'').trim())
+        fail('Choose a host for the script or change Run on.');
+      if (item.id!=null) continue;
+      if (typeof item.args==='string') {
+        if (!item.args.trim()) fail('Enter module arguments.');
+        continue;
+      }
+      if (['ansible.builtin.command','ansible.builtin.script','ansible.builtin.shell'].includes(item.module) &&
+          !item.args?.cmd?.trim() && !item.args?.argv?.length && !item.extras?.args?.cmd)
+        fail('Enter a command, script path or argument list.');
+      const m=resolveModule(item.module);
+      if(!m || kind) continue;
+      const schema=await getDetails(m.name);
+      const missing=Object.entries(schema.options).filter(([k,s])=>s.required && k!=='free_form' &&
+        !present(item.args?.[k]) && !present(item.extras?.args?.[k])).map(([k])=>k);
+      if(missing.length) fail('Enter required parameters: '+missing.join(', '));
     }
   }
 }
@@ -921,9 +920,9 @@ async function output(save) {
     if (save) {
       files=data.files;
       sourceDrafts.canvasSaved(path,data);
-      const prev=[active,selected,groupIndex];
+      const prev=[active,selected,groupPath];
       setDoc(path,data);
-      [active,selected,groupIndex]=prev;
+      [active,selected,groupPath]=prev;
       render();
       $('#steps .chosen')?.scrollIntoView({block:'nearest'});
       projectExplorer.diskChanged();
@@ -956,7 +955,7 @@ function create() {
     track();
     doc.plays.push(newProfile({name:$('#new-title').value.trim() || 'Play '+(doc.plays.length+1),hosts,
       connection:$('#new-connection').value || 'default',tasks:[]}));
-    active=doc.plays.length-1; groupIndex=-1; selected=-1;
+    active=doc.plays.length-1; groupPath=[]; selected=-1;
     $('#new-dialog').close();
     render(); return;
   }
@@ -1038,7 +1037,7 @@ $('#scroll').ondrop=e=>{
 };
 $('#file').onchange=e=>openFile(e.target.value);
 $('#play').onchange=e=>{if(e.target.value==='new') {e.target.value=active;return showNew(true);}
-  active=Number(e.target.value);groupIndex=-1;selected=tasks().length?0:-1;render();$('#scroll').scrollTop=0;};
+  active=Number(e.target.value);groupPath=[];selected=tasks().length?0:-1;render();$('#scroll').scrollTop=0;};
 $('#play-settings').onclick=editPlay;
 $('#canvas-callers').onclick=()=>workbench.fromCanvas();
 $('#update-play').onclick=updatePlay;

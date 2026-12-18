@@ -273,7 +273,7 @@ def _ordered(old, edits, change, moved=None):
     return result
 
 
-def _change_task(task, edit):
+def _change_task(task, edit, *, nested=False):
     if task and _task(edit.get("id"), task).get("readonly"):
         return
     module = edit.get("module", "")
@@ -287,6 +287,10 @@ def _change_task(task, edit):
     args = edit.get("args", {})
     if not isinstance(args, (dict, str, type(None))):
         raise ValueError("Module arguments must be a mapping or a free-form string.")
+    if nested and _loop_file(edit):
+        # All generated files live together. Ansible resolves nested includes
+        # relative to the file containing the include, not the root playbook.
+        args = dict(args, file=args["file"].split("/")[-1])
     values = {}
     if edit.get("name") or "name" in task:
         values["name"] = edit.get("name", "")
@@ -358,7 +362,7 @@ def _change_variables(play, edit):
             del files[len(value):]
 
 
-def _change_play(play, edit, moved=None):
+def _change_play(play, edit, moved=None, moved_headings=None):
     if any(key in play for key in _IMPORTS):
         return
     if not edit.get("hosts"):
@@ -382,6 +386,14 @@ def _change_play(play, edit, moved=None):
     _change_variables(play, edit)
     if edit.get("tasks") or play.get("tasks") or new:
         play["tasks"] = _ordered(play.get("tasks") or [], edit["tasks"], _change_task, moved)
+        # Task-file headings travel separately from the rows when ungrouped.
+        # Attach them at the indentation of the destination play's task list.
+        for index, row in enumerate(edit["tasks"]):
+            heading = (moved_headings or {}).get(id(row))
+            if heading:
+                comments = play["tasks"].ca.items.setdefault(index, [None] * 4)
+                tokens = [CommentToken(line + "\n", CommentMark(4)) for line in heading.splitlines()]
+                comments[1] = tokens + (comments[1] or [])
 
 
 def _dump(updated, text):
@@ -410,6 +422,7 @@ def _dump(updated, text):
 _LOOP_NAME = re.compile(
     r"tasks/studio-loop-(?:[0-9a-f]{32}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\.yml", re.I | re.ASCII
 )
+_MAX_LOOP_DEPTH = 16
 
 
 def _loop_file(task):
@@ -422,17 +435,30 @@ def _loop_file(task):
 
 
 def _loop_tasks(plays):
+    """Yield parents before descendants, including children attached by the reader."""
     names = set()
-    for play in plays:
-        for task in play.get("tasks", []):
+
+    def walk(tasks, depth):
+        for task in tasks:
+            if not isinstance(task, dict):
+                raise ValueError("Expected a mapping for each task.")
             name = _loop_file(task)
             if name:
+                if depth > _MAX_LOOP_DEPTH:
+                    raise ValueError(f"Use at most {_MAX_LOOP_DEPTH} nested loop groups.")
                 if name.lower() in names:
                     raise ValueError("Each loop group must have its own task file.")
                 names.add(name.lower())
                 yield name, task
+                if "children" in task:
+                    if not isinstance(task["children"], list) or not task["children"]:
+                        raise ValueError("A loop group must have at least one task.")
+                    yield from walk(task["children"], depth + 1)
             elif "children" in task or "childText" in task:
                 raise ValueError("Invalid loop group file. Recreate this loop in the editor.")
+
+    for play in plays:
+        yield from walk(play.get("tasks", []), 1)
 
 
 def _mark_advanced(tasks, raw):
@@ -447,51 +473,76 @@ def _child_tasks(document):
     if not isinstance(document, list) or not document:
         raise ValueError("A loop group must have at least one task.")
     tasks = [_task(i, row) for i, row in enumerate(_plain(document))]
-    if any(_loop_file(row) for row in tasks):
-        raise ValueError("Nested loop groups are not supported.")
+    for row in tasks:
+        # Normalize sibling includes to their project companion key in memory.
+        # Reject the old ambiguous form rather than opening a different file.
+        if _loop_file(row):
+            raise ValueError("Use the sibling file name for a nested loop group.")
+        if row.get("module") == "ansible.builtin.include_tasks" and isinstance(row.get("args"), dict):
+            name = row["args"].get("file")
+            if isinstance(name, str) and _LOOP_NAME.fullmatch("tasks/" + name):
+                row["args"]["file"] = "tasks/" + name
     return _mark_advanced(tasks, document)
 
 
-def _moved_sources(original, plays, originals):
+def _moved_sources(original, plays, originals, headings=None):
     """Retain scalar styles and comments when a task crosses a file boundary."""
-    sources, loaded = {}, {}
+    sources, moved_headings, loaded = {}, {}, {}
 
     def member(seq, index):
         if type(index) is not int or not 0 <= index < len(seq):
             raise ValueError("A moved task no longer exists. Reopen the playbook.")
         return seq[index]
 
-    def move(task, seq, index):
+    def move(task, seq, index, comments):
         source = member(seq, index)
         if task.get("id") is not None or not _simple(source) or _task(index, source).get("readonly"):
             raise ValueError("This task uses advanced YAML. Move it in a text editor.")
         sources[id(task)] = (deepcopy(source), deepcopy(seq.ca.items.get(index)))
+        moved_headings[id(task)] = comments.get(index, "")
 
     def capture(play, task):
         if "fromGroup" in task or "fromChild" in task:
             rows = member(original, play.get("id")).get("tasks") or []
             group = member(rows, task.get("fromGroup"))
             name = _loop_file(_task(0, group))
-            if not name or name not in originals:
-                raise ValueError("The original loop file is missing. Reopen the playbook.")
-            if name not in loaded:
-                loaded[name] = _load(originals[name])
-                _child_tasks(loaded[name])
-            move(task, loaded[name], task.get("fromChild"))
+            index = task.get("fromChild")
+        elif "sourceFile" in task:
+            name, index = task["sourceFile"], task.get("fromTask")
         elif "fromTask" in task:
             rows = member(original, play.get("id")).get("tasks") or []
-            move(task, rows, task["fromTask"])
+            move(task, rows, task["fromTask"], headings or {})
+            return
+        else:
+            return
+        if not isinstance(name, str) or not _LOOP_NAME.fullmatch(name) or name not in originals:
+            raise ValueError("The original loop file is missing. Reopen the playbook.")
+        if name not in loaded:
+            text = originals[name]
+            sequence = _load(text)
+            _child_tasks(sequence)
+            cleaned, comments, _ = separate_headings(text, len(sequence))
+            loaded[name] = (_load(cleaned) if cleaned != text else sequence, comments)
+        sequence, comments = loaded[name]
+        move(task, sequence, index, comments)
 
     for play in plays:
         for task in play.get("tasks", []):
             capture(play, task)
-            for child in task.get("children") or []:
+        for _, group in _loop_tasks([play]):
+            for child in group.get("children") or []:
                 if isinstance(child, dict):
                     capture(play, child)
-    return sources
+    return sources, moved_headings
 
 
-def _render_children(plays, moved):
+def _rows_only(tasks):
+    """Compare just the YAML in this file, ignoring descendant edits."""
+    return [{k: v for k, v in task.items() if k not in ("children", "childText")}
+            if "children" in task else task for task in tasks]
+
+
+def _render_children(plays, moved, moved_headings):
     companions = {}
     for name, task in _loop_tasks(plays):
         if "children" not in task:
@@ -499,28 +550,18 @@ def _render_children(plays, moved):
         edits = task["children"]
         if not isinstance(edits, list) or not edits:
             raise ValueError("A loop group must have at least one task.")
-        if any(not isinstance(row, dict) or "children" in row or "childText" in row for row in edits):
-            raise ValueError("A loop group may only contain individual tasks.")
         text = task.get("childText")
         original = _load(text) if text is not None else []
-        if text is not None and _same(_child_tasks(original), edits):
+        if text is not None and _same(_child_tasks(original), _rows_only(edits)):
             companions[name] = text
         else:
             cleaned, headings, footer = separate_headings(text or "", len(original))
             if cleaned != (text or ""):
                 original = _load(cleaned)
-            content = _dump(_ordered(original, edits, _change_task, moved), cleaned)
-            companions[name] = restore_headings(content, [headings.get(t.get("id"), "") for t in edits], footer)
-    if not companions:
-        return plays, companions
-    # Compare only the main file to its on-disk YAML. Edits to the included
-    # tasks must not reformat an otherwise unchanged playbook.
-    main = []
-    for play in plays:
-        tasks = [{k: v for k, v in task.items() if k not in ("children", "childText")}
-                 if "children" in task else task for task in play.get("tasks", [])]
-        main.append(dict(play, tasks=tasks))
-    return main, companions
+            ordered = _ordered(original, edits, lambda row, edit: _change_task(row, edit, nested=True), moved)
+            comments = [moved_headings.get(id(t), headings.get(t.get("id"), "")) for t in edits]
+            companions[name] = restore_headings(_dump(ordered, cleaned), comments, footer)
+    return companions
 
 
 class Documents:
@@ -669,18 +710,10 @@ class Documents:
         cleaned, headings, footer = separate_headings(text, len(original))
         if cleaned != text:
             original = _load(cleaned)
-        child_sources, child_headings = dict(originals), {}
-        for task in plays[0]["tasks"]:
-            index = task.get("fromGroup")
-            if type(index) is int and index not in child_headings and 0 <= index < len(original):
-                name = _loop_file(_task(index, original[index]))
-                if name in originals:
-                    child = originals[name]
-                    child_sources[name], child_headings[index], _ = separate_headings(child, len(_load(child)))
-        moved = _moved_sources([{"tasks": original}], plays, child_sources)
-        normalized, companions = _render_children(plays, moved)
-        edits = normalized[0]["tasks"]
-        if _same(current, edits):
+        moved, moved_headings = _moved_sources([{"tasks": original}], plays, originals, headings)
+        companions = _render_children(plays, moved, moved_headings)
+        edits = plays[0]["tasks"]
+        if _same(current, _rows_only(edits)):
             return self._describe(text, path, companions, task_list=True)
         updated = _ordered(original, edits, _change_task, moved)
         if not original and text:
@@ -688,21 +721,16 @@ class Documents:
         else:
             if original and original.fa.flow_style():
                 updated.fa.set_flow_style()
-            comments = [child_headings.get(t.get("fromGroup"), {}).get(t.get("fromChild"), headings.get(t.get("id"), ""))
-                        for t in edits]
+            comments = [moved_headings.get(id(t), headings.get(t.get("id"), "")) for t in edits]
             rendered = restore_headings(_dump(updated, cleaned), comments, footer)
-        for name, task in _loop_tasks(plays):
-            if name in companions and "children" in task:
-                comments = [headings.get(t.get("fromTask"), "") for t in task["children"]]
-                companions[name] = restore_headings(companions[name], comments)
         return self._describe(rendered, path, companions, task_list=True)
 
     def render(self, text, plays, path=None, original_companions=None):
         if isinstance(plays, list) and plays and isinstance(plays[0], dict) and plays[0].get("taskFile") is True:
             return self._render_tasks(text, plays, path, original_companions or {})
         original = _load(text) if text else []
-        moved = _moved_sources(original, plays, original_companions or {})
-        plays, companions = _render_children(plays, moved)
+        moved, moved_headings = _moved_sources(original, plays, original_companions or {})
+        companions = _render_children(plays, moved, moved_headings)
         if text:
             current = _model(original)
             if isinstance(plays, list):
@@ -713,9 +741,9 @@ class Documents:
                             if field not in edit:
                                 old.pop(field, None)
                                 old.pop(field + "_readonly", None)
-            if _same(current, plays):
+            if _same(current, [dict(p, tasks=_rows_only(p.get("tasks", []))) for p in plays]):
                 return self._describe(text, path, companions)
-        updated = _ordered(original, plays, lambda play, edit: _change_play(play, edit, moved))
+        updated = _ordered(original, plays, lambda play, edit: _change_play(play, edit, moved, moved_headings))
         return self._describe(_dump(updated, text), path, companions)
 
     def _check(self, path, name, previous):
@@ -754,15 +782,21 @@ class Documents:
         result = self._describe(text, path, companions, task_list=shared)
         old = _load(original) if original is not None else None
         old_plays = task_model(path, old or []) if shared else (_model(old) if old is not None else [])
-        old_names = {name for name, _ in _loop_tasks(old_plays)}
         previous = dict(original_companions or {})
-        if previous.keys() - old_names:
-            raise ValueError("A task file does not belong to this playbook.")
-        for name, task in _loop_tasks(edits or []):
-            if name in old_names and "children" in task:
-                before = task.get("childText")
+        edited_groups = dict(_loop_tasks(edits or []))
+        old_names = set()
+        # Only trust descendants reachable from the original playbook. Follow
+        # its snapshots even when the edited tree has unwrapped a whole branch.
+        for name, task in _loop_tasks(old_plays):
+            old_names.add(name)
+            if "children" in edited_groups.get(name, {}):
+                before = edited_groups[name].get("childText")
                 if not isinstance(before, str) or before != previous.setdefault(name, before):
                     raise FileExistsError("The original loop file changed. Reopen the playbook.")
+            if name in previous:
+                task["children"] = _child_tasks(_load(previous[name]))
+        if previous.keys() - old_names:
+            raise ValueError("A task file does not belong to this playbook.")
         updates = dict(companions or {})
         if old_names.intersection(updates) - previous.keys():
             raise FileExistsError("The original loop file is missing. Reopen the playbook.")

@@ -22,14 +22,143 @@
 #loop-remove { color:#b83851; }
 #loop-example,.loop-description { background:#ebf8f6; padding:11px 13px; color:#14625a; border-radius:8px; line-height:1.5; font-size:13px; overflow-wrap:anywhere; }
 #loop-trail,.loop-controls { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-bottom:16px; }
-#loop-trail { border:1px solid #addecf; border-radius:10px; background:#eefaf7; padding:12px; font-size:13px; color:#16645b; }
 #loop-trail-name { flex:1 1 160px; min-width:0; overflow-wrap:anywhere; }
 #loop-trail button,.loop-controls button { padding:7px 10px; font-size:13px; }
 #loop-trail button,.loop-controls button:not(.primary) { color:var(--green); border-color:#bbdcd5; }
 #settings .loop-description + .help { overflow-wrap:anywhere; display:block; line-height:1.6; }
-.step .loop-hint { display:flex; gap:5px; align-items:center; margin-top:7px; color:#147267; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
-.loop-hint .icon { flex:none; }
-.loop-hint .icon svg { width:13px; height:13px; }
-.loop-group .loop-children { margin:10px 0 0; padding:8px 8px 8px 29px; font-size:12px; background:#f3f7fb; border-radius:6px; line-height:1.65; }
-.loop-children li { overflow-wrap:anywhere; }
+/* A single canvas step remains a single drop target, even with nested previews. */
+.loop-frame {
+  --loop-ink:#12665d;
+  --loop-line:#57ab9c;
+  --loop-edge:#a9d8d0;
+  --loop-fill:#edf9f6;
+  position:relative;
+  border:1px solid var(--loop-edge);
+  border-radius:11px;
+  background:var(--loop-fill);
+  padding:0 12px 0 29px;
+}
+.loop-frame[data-tone="violet"] {
+  --loop-ink:#514397;
+  --loop-line:#9181d7;
+  --loop-edge:#c9c0eb;
+  --loop-fill:#f5f3ff;
+}
+.step.loop-frame {
+  display:grid;
+  grid-template-columns:auto auto minmax(0,1fr) auto;
+  gap:0 10px;
+  padding-left:29px;
+}
+.loop-frame .loop-heading,.loop-frame .loop-children,.loop-return { grid-column:1/-1; }
+.loop-heading { display:flex; align-items:center; gap:8px; }
+.loop-heading .icon-btn { color:var(--loop-ink); flex:none; }
+.loop-hint {
+  display:flex;
+  align-items:flex-start;
+  flex:1;
+  gap:7px;
+  min-width:0;
+  padding:10px 0;
+  color:var(--loop-ink);
+  font-size:13px;
+  font-weight:550;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.loop-hint .icon { flex:none; margin-top:2px; }
+.loop-hint svg { width:16px; height:16px; }
+.loop-key,.loop-list { font:600 13px/1.5 var(--mono); }
+.loop-key { padding:1px 5px; background:white; border:1px solid var(--loop-edge); border-radius:5px; }
+.loop-condition { display:block; font-size:12px; font-weight:450; margin-top:3px; }
+.loop-frame > .step-body { padding:5px 0; }
+.loop-frame > .tools { justify-self:end; }
+.loop-return {
+  display:block;
+  padding:8px 0 9px;
+  color:var(--loop-ink);
+  font-size:12px;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+/* The rail grows with its own block, independent of title wrapping or sibling loops. */
+.loop-arrow {
+  position:absolute;
+  inset:19px auto 17px 13px;
+  width:12px;
+  border:solid var(--loop-line);
+  border-width:2px 0 2px 2px;
+  border-radius:8px 0 0 8px;
+  pointer-events:none;
+}
+.loop-arrow::after {
+  content:"";
+  position:absolute;
+  top:-5px;
+  right:0;
+  width:7px;
+  height:7px;
+  border:solid var(--loop-ink);
+  border-width:2px 2px 0 0;
+  transform:rotate(45deg);
+}
+.loop-children { display:grid; gap:6px; list-style:none; margin:9px 0 0; padding:0; }
+.loop-children li { min-width:0; }
+.loop-child {
+  display:block;
+  width:100%;
+  text-align:left;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  border-color:var(--loop-edge);
+}
+.loop-child-label { display:flex; gap:9px; align-items:center; }
+.loop-child-label .icon { margin-left:auto; flex:none; color:var(--loop-ink); }
+.loop-number {
+  display:grid;
+  place-items:center;
+  min-width:22px;
+  height:22px;
+  font-size:12px;
+  border-radius:6px;
+  color:var(--loop-ink);
+  background:var(--loop-fill);
+  border:1px solid var(--loop-edge);
+}
+.loop-child.loop-frame .loop-child-label { padding:7px 10px; background:white; border-radius:6px; }
+.loop-child:hover:enabled { color:var(--navy); background:white; border-color:var(--loop-line); box-shadow:0 0 0 1px var(--loop-line); }
+.loop-child.loop-frame:hover:enabled { background:var(--loop-fill); }
+#loop-trail { padding:8px 0; margin-bottom:4px; color:var(--loop-ink); }
+#loop-trail-name .loop-hint { padding:3px 0; }
+#loop-scope.loop-frame { padding-top:2px; }
+#loop-scope > .loop-return { padding-block:12px; }
+#loop-scope > .loop-return .loop-arrow { top:26px; bottom:20px; }
+@media (max-width:1280px) {
+  .step.loop-frame { column-gap:7px; padding-right:8px; }
+  .step.loop-frame .tools button { padding:2px; }
+}
 #yaml-file { margin-top:8px; }
+
+.loop-frame[data-tone="blue"] {
+  --loop-ink:#185883;
+  --loop-line:#559fcd;
+  --loop-edge:#a9d0eb;
+  --loop-fill:#edf7ff;
+}
+.loop-frame[data-tone="amber"] {
+  --loop-ink:#805014;
+  --loop-line:#c18c3e;
+  --loop-edge:#e5c28e;
+  --loop-fill:#fff8e9;
+}
+.loop-subgroup { min-width:0; cursor:default; }
+.loop-subgroup .loop-heading { flex-wrap:wrap; gap:4px; padding:3px 0; }
+.loop-subgroup .loop-heading .loop-hint { flex:1 1 144px; }
+.loop-subgroup .loop-heading button { padding:5px 8px; margin-block:3px; color:var(--loop-ink); border-color:var(--loop-edge); font-size:12px; }
+.loop-subgroup > .loop-child { background:transparent; padding:4px 0; border-color:transparent; }
+.loop-subgroup > .loop-children { margin-top:5px; }
+.loop-more { display:block; font-size:12px; color:var(--loop-ink); }
+.loop-ancestors { display:flex; flex-wrap:wrap; align-items:center; gap:3px; margin-bottom:10px; }
+.loop-ancestors button { font:600 12px var(--mono); white-space:normal; overflow-wrap:anywhere; padding:5px 8px; }
+.loop-ancestors strong { font:600 13px var(--mono); overflow-wrap:anywhere; margin-left:3px; }
+.loop-ancestors .icon svg { width:14px; height:14px; color:var(--muted); }

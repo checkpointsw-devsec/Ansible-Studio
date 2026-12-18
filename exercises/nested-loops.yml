@@ -1,0 +1,36 @@
+---
+- name: Service checks
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    sites:
+      - name: Berlin
+        enabled: true
+        services:
+          - { name: Portal, enabled: true, endpoint: "https://portal.example.org" }
+          - { name: Legacy, enabled: false }
+          - { name: Mail, enabled: true, endpoint: "https://mail.example.org" }
+      - name: Paris
+        enabled: false
+        services: []
+      - name: London
+        enabled: true
+        services:
+          - { name: Search, enabled: true, endpoint: "https://search.example.org" }
+    service_report: []
+
+  tasks:
+    - name: Inspect each enabled site
+      ansible.builtin.include_tasks:
+        file: tasks/studio-loop-0edce042-fc0d-4c12-a834-8d81b32600d1.yml
+      loop: "{{ sites }}"
+      loop_control:
+        loop_var: site
+      when: site.enabled
+
+    - name: Print the final report
+      ansible.builtin.assert:
+        that:
+          - "service_report == ['Berlin / Portal', 'Berlin / Mail', 'London / Search']"
+        success_msg: "Checked {{ service_report | join(', ') }}"

@@ -1,0 +1,11 @@
+---
+# Check the local example data without making any network requests.
+- name: Check the service endpoint
+  ansible.builtin.assert:
+    that:
+      - service.endpoint is match('^https://')
+    success_msg: "{{ service.name }} uses HTTPS"
+
+- name: Record the service status
+  ansible.builtin.set_fact:
+    service_report: "{{ service_report + [site.name ~ ' / ' ~ service.name] }}"

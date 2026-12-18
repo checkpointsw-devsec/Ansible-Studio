@@ -288,7 +288,7 @@ python server.py --no-browser --port 0</code></pre></div>
 <figure><a class="photo" href="images/review-save.png" aria-label="Enlarge screenshot of Review source changes showing the caller and extracted task list"><img width="1180" height="848" decoding="async" src="images/review-save.png" alt="Review source changes showing the caller and extracted task list"></a><figcaption><strong>Preview extraction</strong> stages the related files for review. Check each diff and save the linked changes together.</figcaption></figure></div>
 <p>To edit the result, select the include and choose <strong>Open task canvas</strong>, or open the task file in Explorer. <strong>View callers</strong> lists the places that share its draft. Check paths to templates and files after moving a sequence. Run a calling playbook to exercise the shared tasks.</p>
 </section>
-<section id="tasks" data-keywords="parameters SSH play settings register delegate when loop conditional list script REST" aria-labelledby="tasks-heading">
+<section id="tasks" data-keywords="nested groups multi-task inner outer parameters SSH play settings register delegate when loop conditional list script REST" aria-labelledby="tasks-heading">
 <h2 id="tasks-heading">Task settings and loops</h2>
 <p>Select the pencil beside the play name to edit targets, connection, variables and variable file paths. Add a play from the play selector when targets or connections change. Use <strong>Add task</strong> to append a module, or drag an existing step to reorder it.</p>
 <p>Choose <strong>Add parameter</strong> to supply a module argument. Use <strong>Task keywords</strong> for controls such as <code>register</code>, <code>when</code> or <code>delegate_to</code>. A registered result becomes available to later tasks. Keep the task that produces it ahead of any task that reads it.</p>
@@ -299,10 +299,26 @@ python server.py --no-browser --port 0</code></pre></div>
 <ol>
 <li>Select the first task and choose <strong>Loop</strong>. For one task, leave the first and last task the same. For a group, choose a consecutive range.</li>
 <li>Choose <strong>A list variable</strong> and use <code>sites</code>. Set <strong>Item name</strong> to <code>site</code> and <strong>Run only when</strong> to <code>site.enabled</code>. A condition is an expression, so enter it directly. Each nonempty line must be true.</li>
-<li>Choose <strong>Apply loop</strong>. For a group use <strong>Edit tasks</strong> to work inside it, then <strong>Back to play</strong>. Inspect the generated files in <strong>YAML</strong> before saving.</li>
+<li>Choose <strong>Apply loop</strong>. Follow the arrow from <strong>Next site</strong> to <strong>For each site</strong> to see which tasks repeat. The pencil opens the loop settings.</li>
+<li>Click a task inside a group to open it directly. Choose <strong>Loop</strong> to give that task an inner loop. For example, choose <strong>A list I enter</strong>, type <code>http</code> and <code>https</code> on separate lines, and use <code>service</code> as the item name.</li>
+<li>Choose <strong>Apply loop</strong> and <strong>Back to play</strong>. The inner <strong>Next service</strong> arrow shows which task repeats for each service before the group continues. Inspect both files in <strong>YAML</strong> before saving.</li>
 </ol>
 <div class="shots">
+<figure><a class="photo" href="images/studio-loop-blocks.png" aria-label="Enlarge the nested loop overview"><img width="660" height="617" loading="lazy" decoding="async" src="images/studio-loop-blocks.png" alt="The site loop contains three tasks. Only the second task repeats for each service."></a><figcaption>In this example each site supplies its own list of services. The final report sits outside both loops.</figcaption></figure>
+<figure><a class="photo" href="images/studio-loop-inside.png" aria-label="Enlarge the open loop group"><img width="660" height="620" loading="lazy" decoding="async" src="images/studio-loop-inside.png" alt="Editing the inner service task while the outer site loop stays visible"></a><figcaption>Inside the group, use the pencil to edit the service loop. <strong>Back to play</strong> returns to the overview.</figcaption></figure>
 <figure><a class="photo" href="images/loop.png" aria-label="Enlarge screenshot of Edit loop dialog with sites, site and the enabled condition"><img width="620" height="709" decoding="async" src="images/loop.png" alt="Edit loop dialog with sites, site and the enabled condition"></a><figcaption>For a literal list, choose <strong>A list I enter</strong> and supply one text item per line or a JSON array.</figcaption></figure></div>
+<h3>Repeat a group inside another group</h3>
+<p>Open the <code>exercises</code> folder as a project and choose <code>nested-loops.yml</code>. Run it on localhost to check the example URLs locally. It skips disabled sites and services. The final report lists Berlin / Portal, Berlin / Mail and London / Search in that order.</p>
+<ol>
+<li>To build a similar loop, choose <strong>Edit tasks</strong> on the outer group. Select the first task of the inner group, click <strong>Loop</strong> and set <strong>Last task</strong> to the last task that should repeat.</li>
+<li>Give the group a name, set its list to <code>site.services</code> and choose <code>service</code> as its item name. Use <code>service.enabled</code> as an optional condition. Choose <strong>Apply loop</strong>.</li>
+<li>Open an inner task directly or choose <strong>Edit tasks</strong> on the group. Use <strong>Up one loop</strong> to return to its parent or select a level above the block. Each of the 16 supported group levels needs its own item name.</li>
+<li>Choose <strong>YAML</strong> and select each task file to check it. Keep all generated files in <code>tasks/</code> with the playbook when sharing it.</li>
+</ol>
+<div class="shots">
+<figure><a class="photo" href="images/studio-loop-nested.png" aria-label="Enlarge the two nested task groups"><img width="660" height="711" loading="lazy" decoding="async" src="images/studio-loop-nested.png" alt="Site loop with a nested service loop containing two tasks"></a><figcaption>Both service tasks repeat before the site summary runs.</figcaption></figure>
+<figure><a class="photo" href="images/studio-loop-nested-inside.png" aria-label="Enlarge the inner task group"><img width="660" height="481" loading="lazy" decoding="async" src="images/studio-loop-nested-inside.png" alt="The Play, site and service navigation controls above the two inner tasks"></a><figcaption>Choose <strong>site</strong> to edit the outer group or <strong>Play</strong> for the overview.</figcaption></figure>
+</div>
 </section>
 <section id="catalogs" data-keywords="install module collection galaxy JSON check point mgmt gaia local library requirements AWX" aria-labelledby="catalogs-heading">
 <h2 id="catalogs-heading">Catalogs and dependencies</h2>

@@ -799,6 +799,8 @@ async function run() {
     await checkConditionalLoops();
     console.log('Passed conditional loops for one task and saved multi-task groups, including the loop variable picker.');
 
+    await require('./loop-visuals-browser')({click,fill,choose,visible,until,evaluate,saveAndWait,cdp});
+
     async function checkBundledModules() {
       const file = path.join(project, 'gateway.yml');
       await click('#new');

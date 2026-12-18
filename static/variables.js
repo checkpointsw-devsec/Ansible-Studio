@@ -330,12 +330,13 @@ const variablePicker=(()=>{
   function playbookLocation(edit) {
     const owner=inlineOwners.get(edit.owner);
     const playIndex=doc.plays.indexOf(owner.play);
-    const group=owner.parent?owner.play.tasks.indexOf(owner.parent):-1;
-    const items=owner.parent?owner.parent.children:owner.play.tasks;
-    const taskIndex=owner.task?items.indexOf(owner.task):0;
-    if(playIndex===-1 || (owner.parent && group===-1) || taskIndex===-1)
-      throw Error('This definition moved. Refresh the list and try again.');
-    return {owner,playIndex,group,taskIndex:items.length?taskIndex:-1};
+    if(playIndex!==-1) {
+      if(!owner.task) return {owner,playIndex,groups:[],taskIndex:owner.play.tasks.length?0:-1};
+      for(const {item,indices} of loopModel.walk(owner.play.tasks)) {
+        if(item===owner.task) return {owner,playIndex,groups:indices.slice(0,-1),taskIndex:indices.at(-1)};
+      }
+    }
+    throw Error('This definition moved. Refresh the list and try again.');
   }
   async function openDefinition(row) {
     if(busy) return;
@@ -344,9 +345,9 @@ const variablePicker=(()=>{
         if(await projectUI.openDefinition(row)) dialog.close();
         return;
       }
-      const {owner,playIndex,group,taskIndex}=playbookLocation(row.edit);
+      const {owner,playIndex,groups,taskIndex}=playbookLocation(row.edit);
       if(!await projectUI.navigate('playbooks')) return;
-      active=playIndex;groupIndex=group;selected=taskIndex;editKey=null;
+      active=playIndex;groupPath=groups;selected=taskIndex;editKey=null;
       dialog.close();
       const inspector=render();
       const name=row.edit.path[0];
@@ -464,8 +465,9 @@ const variablePicker=(()=>{
     for(const row of activeIndex.rows) {
       if(managing && ['builtin','registered','loop'].includes(row.scope)) continue;
       if(topLevel && !/^\w+$/.test(row.name)) continue;
-      // A loop alias only exists after Ansible has evaluated the iterable.
-      if(isLoop(row) && focus?.options.kind==='extras' && ['loop','with_items'].includes(focus.options.key)) continue;
+      // Enclosing loop variables are bound before evaluating this task's iterable.
+      if(isLoop(row) && !row.enclosingLoop && focus?.options.kind==='extras' &&
+         ['loop','with_items'].includes(focus.options.key)) continue;
       if((!others.checked && row.applicable===false) || (scope.value && row.scope!==scope.value) ||
          (status.value && row.status!==status.value)) continue;
       if(query) {

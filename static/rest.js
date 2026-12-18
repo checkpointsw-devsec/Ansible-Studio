@@ -12,7 +12,7 @@ const restAPI=(()=>{
   const supportedPath=/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[(?:\d+|'[^']+'|"[^"]+")\])*$/;
   function resultName() {
     const play=current();
-    const used=new Set([...Object.keys(play.vars || {}),...(play.pre_tasks || []),...play.tasks.flatMap(t=>t.children?[t,...t.children]:[t])]
+    const used=new Set([...Object.keys(play.vars || {}),...(play.pre_tasks || []),...Array.from(loopModel.walk(play.tasks),row=>row.item)]
       .map(t=>typeof t==='string'?t:t.extras?.register));
     let name='api_response';
     for(let i=2;used.has(name);i++) name='api_response_'+i;

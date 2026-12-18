@@ -42,13 +42,36 @@ test('groups keep children in order and retain per-task conditions independently
   const copy=structuredClone(parent);model.resetCopy(copy);
   assert.notEqual(copy.args.file,parent.args.file);
   assert.equal(copy.children[0].fromTask,undefined);
-  assert.throws(()=>model.group([parent,debug(8)],'Nested',{}));
+  assert.ok(model.group([parent,debug(8)],'Nested',{}).children[0].children);
   assert.throws(()=>model.group([{...debug(2),movable:false},debug(3)],'Anchored',{}));
 });
-test('saved child identities survive ungroup, and loop variables cannot collide',()=>{
-  const group={id:5,children:[debug(2),debug(1)],extras:{loop:[1,2]}};
-  assert.deepEqual(model.ungroup(group).map(t=>[t.fromGroup,t.fromChild]),[[5,2],[5,1]]);
-  assert.ok(model.problem(debug(2,{loop:[3,4]}),group));
-  assert.equal(model.problem(debug(2,{loop:[3],loop_control:{loop_var:'x'}}),group),'');
+test('nested groups move YAML rows between companion files without losing their source',()=>{
+  const inner= model.group([debug(0),debug(1)],'Inner',{loop:[1]},'tasks/original.yml');
+  assert.equal(inner.children[0].sourceFile,'tasks/original.yml');
+  assert.deepEqual(model.ungroup(inner,'tasks/original.yml'),[debug(0),debug(1)]);
+  const saved={...inner,id:2,children:[debug(0),debug(1)]};
+  const moved=model.ungroup(saved,'tasks/original.yml');
+  assert.deepEqual(moved.map(t=>[t.sourceFile,t.fromTask]),[[inner.args.file,0],[inner.args.file,1]]);
+  const outer=model.group([saved,debug(3)],'Outer',{loop:[1],loop_control:{loop_var:'site'}});
+  assert.equal(outer.children[0].args.file,saved.args.file);
+  const rows=[...model.walk([outer])];
+  assert.deepEqual(rows.map(t=>t.indices),[[0],[0,0],[0,0,0],[0,0,1],[0,1]]);
+  assert.deepEqual(model.ancestors([outer],[0,0]),rows[2].parents);
+  assert.deepEqual(model.ancestors([outer],[0,8]),[outer]);
+  const copy=structuredClone(outer);
+  model.resetCopy(copy);
+  assert.notEqual(copy.children[0].args.file,inner.args.file);
+  assert.equal(copy.children[0].children[0].id,undefined);
+  assert.equal(copy.children[0].fromTask,undefined);
+});
+
+test('loop variables may repeat in sibling groups but must be unique along a path',()=>{
+  const parents=['site','device'].map(loop_var=>({extras:{loop:[1],loop_control:{loop_var}}}));
+  const leaf=debug(2,{loop:[3,4],loop_control:{loop_var:'site'}});
+  assert.match(model.problem(leaf,parents),/site/);
+  assert.equal(model.problem(leaf,parents.slice(1)),'');
   assert.ok(model.problem(debug(2,{loop:['a'],with_items:['b']})));
+  assert.equal(model.suggestAlias(parents,[debug(0,{loop:[1]})]),'entry');
+  const group=model.group([debug(1),debug(2)],'Group',{loop:[1]});
+  assert.match(model.problem(group,Array(16).fill(parents[0])),/16/);
 });

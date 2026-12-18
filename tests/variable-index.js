@@ -90,6 +90,54 @@ test('supports an ordinary item loop, a sort filter, and a dynamic loop without 
   assert.equal(one(build({play,path,selected:2}),'item').status,'runtime');
 });
 
+test('samples nested loop lists across outer items, including aliases and inherited variables',()=>{
+  const sites={name:'Sites',extras:{loop:'{{ sites }}',loop_control:{loop_var:'site',index_var:'site_idx'},
+    vars:{category:'staging'}}};
+  const services={name:'Services',extras:{loop:'{{ service_list }}',loop_control:{loop_var:'service'}}};
+  const records=[definition('sites',[
+    {name:'East',services:[{name:'HTTP',ports:[80,8080]}]},
+    {name:'West',services:[{name:'HTTPS',ports:[443]}]}
+  ],{draft:true})];
+  const play={vars:{service_list:'{{ site.services }}'},outerLoops:[sites,services],outerLoop:services,
+    tasks:[{extras:{with_items:"{{ service['ports'] }}",loop_control:{loop_var:'port'}}}]};
+  const rows=build({path,play,records});
+  assert.equal(one(rows,'site.name').preview,'East · West');
+  assert.equal(one(rows,'site_idx').type,'number');
+  assert.equal(one(rows,'service.name').preview,'HTTP · HTTPS');
+  assert.equal(one(rows,'port').preview,'80 · 8080 · 443');
+  assert.equal(one(rows,'port').draft,true);
+  assert.equal(one(rows,'category').preview,'staging');
+  for(const name of ['site.name','service','port','category']) assert.equal(one(rows,name).edit,undefined);
+  const direct=build({path,records,play:{outerLoop:sites,tasks:[{extras:{loop:'{{ site.services }}'}}]}});
+  assert.equal(one(direct,'site.services').enclosingLoop,true);
+  assert.equal(one(direct,'item.name').enclosingLoop,undefined);
+  assert.equal(one(direct,'item.name').preview,'HTTP · HTTPS');
+  assert.equal(one(direct,'item.name').source,records[0].source);
+});
+
+test('keeps protected outer groups and their descendant loops out of previews',()=>{
+  const outerLoops=[
+    {name:'private-input',extras:{no_log:true,loop:['private-input'],loop_control:{loop_var:'site'},
+      vars:{region:'private-input'}}},
+    {name:'private-input',extras:{loop:[{name:'private-input'}],loop_control:{loop_var:'service'}}}
+  ];
+  const rows=build({path,play:{outerLoops,tasks:[
+    {name:'private-input',extras:{loop:['private-input'],vars:{local:'private-input'}}}
+  ]}});
+  for(const name of ['site','service','item','region','local']) assert.equal(one(rows,name).status,'masked');
+  assert.ok(!JSON.stringify(rows).includes('private-input'));
+});
+
+test('keeps nested samples bounded and unresolved paths at runtime',()=>{
+  const hosts=Array.from({length:140},(_,i)=>({number:i}));
+  const outerLoop={extras:{loop:[{hosts},{}],loop_control:{loop_var:'site'}}};
+  const sample=source=>build({play:{outerLoop,tasks:[{extras:{loop:source}}]}});
+  assert.match(one(sample('{{ site.hosts }}'),'item.number').note,/Partial sample/);
+  assert.equal(one(sample('{{ site.unknown }}'),'item').status,'runtime');
+  assert.equal(one(sample('{{ site.hosts | custom_filter }}'),'item').status,'runtime');
+  assert.equal(one(sample('{{ site.password }}'),'item').status,'masked');
+});
+
 test('includes pre-task and earlier results, current task variables, and built-ins',()=>{
   const play={
     pre_tasks:[{name:'Preflight',extras:{register:'preflight'}}],

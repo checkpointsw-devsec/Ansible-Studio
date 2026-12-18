@@ -1,0 +1,16 @@
+---
+- name: Show the site name
+  ansible.builtin.debug:
+    msg: "Inspecting {{ site.name }}"
+
+- name: Inspect each service
+  ansible.builtin.include_tasks:
+    file: studio-loop-0a869c37-aa72-433d-ab73-e92d776b73b9.yml
+  loop: "{{ site.services }}"
+  loop_control:
+    loop_var: service
+  when: service.enabled
+
+- name: Summarize site results
+  ansible.builtin.debug:
+    msg: "{{ site.name }} reported {{ site.services | selectattr('enabled') | map(attribute='name') | join(', ') }}."

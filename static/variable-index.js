@@ -109,6 +109,7 @@ const buildVariableIndex = (() => {
     cookies_string:'Cookie header for later requests, when available'
   };
   const loopFields={results:'list',changed:'boolean'};
+  const ancestors=play=>play.outerLoops ?? (play.outerLoop?[play.outerLoop]:[]);
   function playRecords(play,path,selected) {
     const items=[], task=play.tasks?.[selected];
     const add=(name,value,scope,owner,extra={})=>{
@@ -145,8 +146,17 @@ const buildVariableIndex = (() => {
         vars(facts,'task',owner,{note:'Earlier set_fact · depends on task execution',secret:!!t.extras?.no_log});
       }
     }
-    if (task) vars(task.extras?.vars,'task',task.name || 'Current task',
-      {secret:!!task.extras?.no_log,inline:!play.readonly && !task.readonly});
+    let protectedGroup=false;
+    for (const group of ancestors(play)) {
+      protectedGroup ||= !!group.extras?.no_log;
+      vars(group.extras?.vars,'task',protectedGroup?'Protected task':group.name || 'Outer loop',
+        {secret:protectedGroup});
+    }
+    if (task) {
+      const secret=protectedGroup || !!task.extras?.no_log;
+      vars(task.extras?.vars,'task',secret?'Protected task':task.name || 'Current task',
+        {secret,inline:!play.readonly && !task.readonly});
+    }
     return items;
   }
   function runtimeRows(records) {
@@ -200,13 +210,20 @@ const buildVariableIndex = (() => {
       roots.get(rec.name).push(rec);
     }
     // Never guess Ansible precedence across different inventories, hosts or task scopes.
-    function resolve(value,allowSort=false) {
+    const loopSources=new Map();
+    function resolve(value,allowSort=false,binding) {
       const seen=new Set(), links=[];
-      let ambiguous=false, sorted=false, address;
+      let ambiguous=false, sorted=false, address, inherited;
       function follow(input) {
         const ref=!management && simplePath(input,allowSort);
         if (!ref || seen.has(ref.root) || seen.size>=MAX_DEPTH) return input;
-        const choices=roots.get(ref.root);
+        // An outer item varies per iteration. Resolve its path against each sample
+        // only for loop sources, without ever creating an editable definition.
+        if(allowSort && !binding && loopSources.has(ref.root)) {
+          inherited=ref.root;
+          return input;
+        }
+        const choices=binding?.name===ref.root?[binding]:roots.get(ref.root);
         if(!choices?.length) return input;
         if(choices.length!==1) {
           ambiguous=true;
@@ -215,7 +232,7 @@ const buildVariableIndex = (() => {
         seen.add(ref.root);
         sorted ||= ref.sorted;
         const rec=choices[0];
-        links.push(rec);
+        if(rec!==binding) links.push(rec);
         if(rec.secret || sensitive(rec.name,rec.value)) return HIDDEN;
         address={record:rec,keys:[]};
         let v=rec.value;
@@ -229,7 +246,26 @@ const buildVariableIndex = (() => {
         return follow(v);
       }
       const result=follow(value);
-      return {value:result,links,ambiguous,sorted,address};
+      return {value:result,links,ambiguous,sorted,address,inherited};
+    }
+    function loopSource(loop) {
+      const data=resolve(loop,true);
+      if(!data.inherited) return data;
+      const parent=loopSources.get(data.inherited);
+      if(!Array.isArray(parent.value)) return parent;
+      const items=[], links=new Set(parent.links);
+      let partial=parent.partial || parent.value.length>MAX_ITEMS;
+      for(const value of parent.value.slice(0,MAX_ITEMS)) {
+        const part=resolve(loop,true,{name:data.inherited,value});
+        if(part.value===HIDDEN) return {value:HIDDEN,links:[]};
+        if(!Array.isArray(part.value)) {partial=true;continue;}
+        for(const link of part.links) links.add(link);
+        data.sorted ||= part.sorted;
+        const space=MAX_ITEMS-items.length;
+        partial ||= part.value.length>space;
+        items.push(...part.value.slice(0,space));
+      }
+      return {...data,links:[...links],partial,value:items.length || !partial?items:undefined};
     }
     let visits=0, truncated=false;
     const deferredChildren=[];
@@ -265,24 +301,29 @@ const buildVariableIndex = (() => {
       const result={name,source:r.source || path,scope:r.scope,owner:r.owner || '',
         applicable:r.applicable===undefined?true:r.applicable,...description};
       if(r.draft) result.draft=true;
+      if(r.enclosingLoop) result.enclosingLoop=true;
       const note=[r.note,...notes].filter(Boolean).join(' · ');
       if (note) result.note=note;
       return result;
     }
 
-    for(const task of [play.outerLoop,play.tasks?.[selected]]) {
+    let protectedLoop=false;
+    for(const task of [...ancestors(play),play.tasks?.[selected]]) {
       const extras=task?.extras || {};
+      protectedLoop ||= !!extras.no_log;
       const loop=extras.loop ?? extras.with_items;
       if(loop==null) continue;
       const varName=extras.loop_control?.loop_var || 'item';
-      const loopData=extras.no_log?{value:HIDDEN,links:[]}:resolve(loop,true);
+      const loopData=protectedLoop?{value:HIDDEN,links:[]}:loopSource(loop);
+      loopSources.set(varName,loopData);
       const source=loopData.links.at(-1);
-      const context={scope:'loop',owner:task.name || 'Current task',source:source?.source || path,
+      const context={scope:'loop',enclosingLoop:task!==play.tasks?.[selected],owner:protectedLoop?'Protected task':task.name || 'Current task',source:source?.source || path,
         draft:!!play.draft || loopData.links.some(r=>r.draft),applicable:true};
       const notes=['Loop in '+path];
       if(source) notes.push('From '+source.name);
       if(loopData.sorted) notes.push('Sorted at runtime');
       if(loopData.ambiguous) notes.push('Multiple possible sources');
+      if(loopData.partial) notes.push('Partial sample of nested lists');
       const items=loopData.value;
       if (IDENTIFIER.test(varName) && Array.isArray(items) && items.length) {
         const sampleCount=Math.min(MAX_ITEMS,items.length);
