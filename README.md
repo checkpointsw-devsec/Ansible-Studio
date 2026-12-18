@@ -1,4 +1,5 @@
 # Playbook Studio
+<a href="https://checkpointsw-devsec.github.io/Ansible-Studio/" target="_blank" rel="noopener noreferrer">Please open the HTML Version here</a>
 
 Playbook Studio is a local web editor for Ansible projects. Build playbooks on the canvas, follow tasks and roles across files, review changes, and debug a run. The server listens on the loopback interface. **Project tools** provides the source editor, variable analysis, local and WSL execution, Git review, and connections to AWX, GitLab, and GitHub. [Developer tools guide](docs/developer-tools.md)
 
